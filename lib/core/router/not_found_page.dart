@@ -15,13 +15,13 @@ class NotFoundPage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'No encontramos esta página.',
+                  'We couldn’t find this page.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => context.go('/'),
-                  child: const Text('Volver a la Pokédex'),
+                  child: const Text('Back to Pokédex'),
                 ),
               ],
             ),

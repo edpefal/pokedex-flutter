@@ -44,5 +44,5 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Documento de diseño local
+# Local design document
 docs/superpowers/

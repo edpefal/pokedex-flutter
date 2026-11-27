@@ -29,12 +29,13 @@ lib/
   - Páginas, widgets, Cubits, use cases, repositorios y datasources **nunca** llaman a `getIt`. Reciben sus dependencias por constructor, tipadas como la interfaz.
   - Sin `injectable`, porque requiere generación de código.
 - **Modelos:** los DTO viven en `data/models/` con `fromJson` y se convierten en entidades de `domain/entities/`. La UI nunca ve DTOs ni excepciones.
-- **Errores:** el datasource lanza excepciones. El repositorio las convierte en `Failure` con `toFailure` (`lib/core/error/`) y lanza el `Failure`. El Cubit captura `Failure`.
+- **Errores:** el datasource lanza excepciones. El repositorio las convierte en `Failure` con `toFailure` (`lib/core/error/`) y lo lanza con la traza original: `catch (e, s) { Error.throwWithStackTrace(toFailure(e, s), s); }`. El Cubit captura `Failure`.
 - **Estados:** sealed classes con `equatable`, sin generación de código.
 - **Tests:** usan fakes o mocks (`mocktail`) de las interfaces, nunca implementaciones con red o disco reales. Los tests unitarios pasan los fakes por constructor, sin `getIt`. Si un test necesita el contenedor, registra fakes y llama a `getIt.reset()` en `tearDown`.
 
 ## Convenciones
 
 - Las specs están en `specs/`, en español. Solo se implementa una spec con estado **Aprobado**.
+- Todo el código va en inglés: comentarios, tests (nombres y datos de prueba) y textos de la interfaz.
 - Los commits siguen Conventional Commits, por ejemplo `feat(list): infinite scroll`. Los hace el usuario.
 - Comandos: `flutter analyze`, `flutter test`, `flutter run -d chrome`.

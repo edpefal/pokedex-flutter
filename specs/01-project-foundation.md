@@ -72,6 +72,11 @@ class HttpStatusException implements Exception {
   final int statusCode;
 }
 
+// lib/core/network/network_exception.dart
+class NetworkException implements Exception {
+  const NetworkException();
+}
+
 // lib/core/error/failure.dart
 sealed class Failure extends Equatable {
   const Failure();
@@ -100,25 +105,25 @@ void configureDependencies() {
     ..registerLazySingleton<ApiClient>(() => HttpApiClient(client: getIt()));
 }
 ```
-- `ApiClient` no conoce `Failure`. `HttpApiClient` deja pasar las excepciones de red y JSON, y lanza `HttpStatusException` para cualquier respuesta que no sea 2xx.
-- `toFailure(Object error)` hace la conversión. En la SPEC 02, el repositorio la llama y lanza el `Failure` resultante.
+- `ApiClient` no conoce `Failure`. `HttpApiClient` convierte `http.ClientException` en `NetworkException`, deja pasar `TimeoutException` y las excepciones de JSON, y lanza `HttpStatusException` para cualquier respuesta que no sea 2xx.
+- `toFailure(Object error, StackTrace stackTrace)` hace la conversión. En la SPEC 02, el repositorio la llama y lanza el `Failure` con la traza original: `catch (e, s) { Error.throwWithStackTrace(toFailure(e, s), s); }`.
 
 | Excepción | Failure |
 |---|---|
-| `http.ClientException`, `TimeoutException` | `NetworkFailure` |
+| `NetworkException`, `TimeoutException` | `NetworkFailure` |
 | `HttpStatusException` con 404 | `NotFoundFailure` |
 | `HttpStatusException` con 5xx | `ServerFailure(statusCode)` |
 | `HttpStatusException` con otro código | `DataFailure` |
 | `FormatException`, `TypeError` | `DataFailure` |
-| Cualquier otra | No se convierte; se vuelve a lanzar como bug |
+| Cualquier otra | No se convierte; se vuelve a lanzar como bug, con su traza original |
 
 ## Plan de implementación
 
 1. **Crear el proyecto.** En la raíz del repo, ejecutar `flutter create --org com.draftea --project-name pokedex --platforms ios,android,web .`. Reemplazar el contador por una app mínima que muestre el texto "Pokédex". Borrar el `test/widget_test.dart` generado. Agregar `docs/superpowers/` a `.gitignore`. Comprobar que `CLAUDE.md` siga intacto. Prueba manual: `flutter run -d chrome` muestra "Pokédex".
 2. **Tema.** Crear `lib/core/theme/app_theme.dart` con `AppTheme.light` y `AppTheme.dark`, ambos con `ColorScheme.fromSeed` rojo y Material 3. Crear `lib/app.dart` con `PokedexApp`, que usa `MaterialApp` con `theme`, `darkTheme` y `themeMode: ThemeMode.system`. Prueba manual: al cambiar el modo del sistema, cambia el tema.
 3. **Rutas.** Agregar `go_router`. Crear `lib/features/pokemon/presentation/pages/pokedex_page.dart`, un `Scaffold` con AppBar "Pokédex" y cuerpo vacío. Crear `lib/core/router/not_found_page.dart` con un mensaje y un botón que lleva a `/`. Crear `lib/core/router/app_router.dart` con `createAppRouter()`, que define la ruta `/` y un `errorBuilder` hacia `NotFoundPage`. Cambiar `PokedexApp` a `MaterialApp.router`. Prueba manual: en Chrome, `/#/` muestra Pokédex y `/#/no-existe` muestra la pantalla de ruta desconocida.
-4. **Errores.** Agregar `equatable`. Crear `lib/core/error/failure.dart` y `lib/core/error/failure_mapper.dart`, que contiene `toFailure`. Crear `test/core/error/failure_mapper_test.dart` con un caso por fila de la tabla de conversión.
-5. **Cliente HTTP.** Agregar `http`. Crear `lib/core/network/http_status_exception.dart`, la interfaz en `lib/core/network/api_client.dart` y la implementación en `lib/core/network/http_api_client.dart`. Crear `test/core/network/http_api_client_test.dart` con `MockClient` de `package:http/testing.dart`. Debe cubrir una respuesta 200 con JSON, 404, 500, JSON inválido y timeout.
+4. **Errores.** Agregar `equatable`. Crear `lib/core/network/network_exception.dart`, `lib/core/network/http_status_exception.dart`, `lib/core/error/failure.dart` y `lib/core/error/failure_mapper.dart`, que contiene `toFailure`. Crear `test/core/error/failure_mapper_test.dart` con un caso por fila de la tabla de conversión.
+5. **Cliente HTTP.** Agregar `http`. Crear la interfaz en `lib/core/network/api_client.dart` y la implementación en `lib/core/network/http_api_client.dart`. Crear `test/core/network/http_api_client_test.dart` con `MockClient` de `package:http/testing.dart`. Debe cubrir una respuesta 200 con JSON, 404, 500, JSON inválido, timeout y `ClientException` convertida en `NetworkException`.
 6. **Composition root.** Agregar `get_it`. Crear `lib/injection.dart` con `getIt` y `configureDependencies()`, que registra `http.Client` y `ApiClient` → `HttpApiClient` como lazy singletons. `main()` llama a `configureDependencies()` y monta `PokedexApp(router: createAppRouter())`. `PokedexApp` no recibe `ApiClient`: desde la SPEC 02, las features lo obtienen del contenedor en los builders de ruta. Crear `test/injection_test.dart`: después de `configureDependencies()`, `getIt<ApiClient>()` es un `HttpApiClient`, con `getIt.reset()` en `tearDown`. Crear `test/app_test.dart`, que monta `PokedexApp` con el router, sin `getIt` ni `http`, y comprueba que aparece "Pokédex".
 
 ## Criterios de aceptación
@@ -134,6 +139,7 @@ void configureDependencies() {
 - [ ] La app abre la pantalla Pokédex en un teléfono Android físico.
 - [ ] Con el sistema en modo oscuro, la app usa el tema oscuro.
 - [ ] `toFailure` cumple cada fila de la tabla de conversión, verificado por tests.
+- [ ] Al volver a lanzar un error desconocido, `toFailure` conserva la traza recibida, verificado por test.
 - [ ] `HttpApiClient` lanza `TimeoutException` si la respuesta tarda más que el timeout configurado, verificado por test.
 - [ ] `grep -rl "package:http/" lib/` solo devuelve `lib/core/network/http_api_client.dart` y `lib/injection.dart`.
 - [ ] `grep -rl "HttpApiClient" lib/` solo devuelve `lib/core/network/http_api_client.dart` y `lib/injection.dart`.
@@ -153,9 +159,11 @@ void configureDependencies() {
 - **Sí:** `flutter_lints`. Es el estándar y no se discute. **No:** `very_good_analysis`, porque sus avisos consumirían tiempo en un día.
 - **Sí:** Material 3 claro y oscuro con `ColorScheme.fromSeed`. El modo oscuro cuesta casi nada. **No:** solo claro.
 - **Sí:** el datasource lanza excepciones y el repositorio las convierte en `Failure`. El Cubit hace `catch` de `Failure`. **No:** `Result<T>`, porque agrega un tipo propio y más código en cada llamada.
-- **Sí:** 4 tipos de `Failure`. `NotFoundFailure` permite decir "Ese Pokémon no existe" en la SPEC 03. `ServerFailure` y `NetworkFailure` permiten usar datos vencidos en la SPEC 04.
-- **Sí:** se usan las excepciones estándar más `HttpStatusException`. **No:** una jerarquía de excepciones propia, porque duplicaría `Failure`.
+- **Sí:** 4 tipos de `Failure`. `NotFoundFailure` permite decir "This Pokémon doesn’t exist" en la SPEC 03. `ServerFailure` y `NetworkFailure` permiten usar datos vencidos en la SPEC 04.
+- **Sí:** se usan las excepciones estándar más dos propias, `HttpStatusException` y `NetworkException`. **No:** una jerarquía de excepciones propia, porque duplicaría `Failure`.
+- **Sí:** `HttpApiClient` convierte `http.ClientException` en `NetworkException`. Así `toFailure` no depende de `package:http`, y cambiar de cliente solo afecta a la implementación. Se decidió en el paso 4, porque la tabla original contradecía el criterio sobre dónde se puede importar `package:http`. **No:** importar `package:http` en `failure_mapper.dart`.
 - **Sí:** `TypeError` se convierte en `DataFailure`, porque un JSON con forma inesperada produce errores de cast. **No:** convertir cualquier otra excepción. Un error desconocido es un bug y no debe ocultarse como falta de conexión.
+- **Sí:** `toFailure` recibe el `StackTrace` y usa `Error.throwWithStackTrace`. **No:** `throw error`, porque crea una traza nueva que apunta a `failure_mapper.dart` y oculta el origen del bug. Se comprobó con un ejemplo durante el paso 4.
 - **Sí:** la estrategia de URL hash, que es el valor por defecto de Flutter web. No se llama a `usePathUrlStrategy`. Las URLs recargan sin configurar el servidor.
 - **Sí:** solo existen `/` y la pantalla de ruta desconocida. **No:** `/pokemon/:id` vacía. Llega con su pantalla en la SPEC 03.
 - **Sí:** cada spec agrega solo los paquetes que usa. `flutter_bloc` llega en la SPEC 02 y `hive_ce` en la SPEC 04.
