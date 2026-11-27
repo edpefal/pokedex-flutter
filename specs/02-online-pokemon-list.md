@@ -1,6 +1,6 @@
 # SPEC 02 — Listado online de Pokémon
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-11-27
 > **Objetivo:** Mostrar desde la API el listado de Pokémon, paginado con scroll infinito, con sus estados y con todas las entradas de la API.
