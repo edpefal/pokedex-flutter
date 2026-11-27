@@ -105,7 +105,7 @@ void configureDependencies() {
     ..registerLazySingleton<ApiClient>(() => HttpApiClient(client: getIt()));
 }
 ```
-- `ApiClient` no conoce `Failure`. `HttpApiClient` convierte `http.ClientException` en `NetworkException`, deja pasar `TimeoutException` y las excepciones de JSON, y lanza `HttpStatusException` para cualquier respuesta que no sea 2xx.
+- `ApiClient` no conoce `Failure`. `HttpApiClient` convierte en `NetworkException` cualquier `Exception` que salga de la petición, incluidas `http.ClientException` y `HandshakeException`. Deja pasar `TimeoutException`, los `Error` y las excepciones de JSON, y lanza `HttpStatusException` para cualquier respuesta que no sea 2xx.
 - `toFailure(Object error, StackTrace stackTrace)` hace la conversión. En la SPEC 02, el repositorio la llama y lanza el `Failure` con la traza original: `catch (e, s) { Error.throwWithStackTrace(toFailure(e, s), s); }`.
 
 | Excepción | Failure |
@@ -123,7 +123,7 @@ void configureDependencies() {
 2. **Tema.** Crear `lib/core/theme/app_theme.dart` con `AppTheme.light` y `AppTheme.dark`, ambos con `ColorScheme.fromSeed` rojo y Material 3. Crear `lib/app.dart` con `PokedexApp`, que usa `MaterialApp` con `theme`, `darkTheme` y `themeMode: ThemeMode.system`. Prueba manual: al cambiar el modo del sistema, cambia el tema.
 3. **Rutas.** Agregar `go_router`. Crear `lib/features/pokemon/presentation/pages/pokedex_page.dart`, un `Scaffold` con AppBar "Pokédex" y cuerpo vacío. Crear `lib/core/router/not_found_page.dart` con un mensaje y un botón que lleva a `/`. Crear `lib/core/router/app_router.dart` con `createAppRouter()`, que define la ruta `/` y un `errorBuilder` hacia `NotFoundPage`. Cambiar `PokedexApp` a `MaterialApp.router`. Prueba manual: en Chrome, `/#/` muestra Pokédex y `/#/no-existe` muestra la pantalla de ruta desconocida.
 4. **Errores.** Agregar `equatable`. Crear `lib/core/network/network_exception.dart`, `lib/core/network/http_status_exception.dart`, `lib/core/error/failure.dart` y `lib/core/error/failure_mapper.dart`, que contiene `toFailure`. Crear `test/core/error/failure_mapper_test.dart` con un caso por fila de la tabla de conversión.
-5. **Cliente HTTP.** Agregar `http`. Crear la interfaz en `lib/core/network/api_client.dart` y la implementación en `lib/core/network/http_api_client.dart`. Crear `test/core/network/http_api_client_test.dart` con `MockClient` de `package:http/testing.dart`. Debe cubrir una respuesta 200 con JSON, 404, 500, JSON inválido, timeout y `ClientException` convertida en `NetworkException`.
+5. **Cliente HTTP.** Agregar `http`. Crear la interfaz en `lib/core/network/api_client.dart` y la implementación en `lib/core/network/http_api_client.dart`. Crear `test/core/network/http_api_client_test.dart` con `MockClient` de `package:http/testing.dart`. Debe cubrir una respuesta 200 con JSON, 404, 500, JSON inválido, timeout, `ClientException` y otra `Exception` de la petición convertidas en `NetworkException`, y un `Error` que no se convierte.
 6. **Composition root.** Agregar `get_it`. Crear `lib/injection.dart` con `getIt` y `configureDependencies()`, que registra `http.Client` y `ApiClient` → `HttpApiClient` como lazy singletons. `main()` llama a `configureDependencies()` y monta `PokedexApp(router: createAppRouter())`. `PokedexApp` no recibe `ApiClient`: desde la SPEC 02, las features lo obtienen del contenedor en los builders de ruta. Crear `test/injection_test.dart`: después de `configureDependencies()`, `getIt<ApiClient>()` es un `HttpApiClient`, con `getIt.reset()` en `tearDown`. Crear `test/app_test.dart`, que monta `PokedexApp` con el router, sin `getIt` ni `http`, y comprueba que aparece "Pokédex".
 
 ## Criterios de aceptación
@@ -141,6 +141,7 @@ void configureDependencies() {
 - [ ] `toFailure` cumple cada fila de la tabla de conversión, verificado por tests.
 - [ ] Al volver a lanzar un error desconocido, `toFailure` conserva la traza recibida, verificado por test.
 - [ ] `HttpApiClient` lanza `TimeoutException` si la respuesta tarda más que el timeout configurado, verificado por test.
+- [ ] `HttpApiClient` convierte en `NetworkException` una `Exception` de la petición que no sea `ClientException`, y no convierte un `Error`, verificado por tests.
 - [ ] `grep -rl "package:http/" lib/` solo devuelve `lib/core/network/http_api_client.dart` y `lib/injection.dart`.
 - [ ] `grep -rl "HttpApiClient" lib/` solo devuelve `lib/core/network/http_api_client.dart` y `lib/injection.dart`.
 - [ ] `grep -rlE "getIt|GetIt" lib/` solo devuelve `lib/injection.dart` y `lib/main.dart`.
@@ -163,6 +164,7 @@ void configureDependencies() {
 - **Sí:** se usan las excepciones estándar más dos propias, `HttpStatusException` y `NetworkException`. **No:** una jerarquía de excepciones propia, porque duplicaría `Failure`.
 - **Sí:** `HttpApiClient` convierte `http.ClientException` en `NetworkException`. Así `toFailure` no depende de `package:http`, y cambiar de cliente solo afecta a la implementación. Se decidió en el paso 4, porque la tabla original contradecía el criterio sobre dónde se puede importar `package:http`. **No:** importar `package:http` en `failure_mapper.dart`.
 - **Sí:** `TypeError` se convierte en `DataFailure`, porque un JSON con forma inesperada produce errores de cast. **No:** convertir cualquier otra excepción. Un error desconocido es un bug y no debe ocultarse como falta de conexión.
+- **Sí:** `HttpApiClient` trata como `NetworkException` cualquier `Exception` de la petición, salvo `TimeoutException`. Con `http` 1.6.0 se comprobó en macOS que un fallo de TLS llega como `HandshakeException` y no como `ClientException`. Sin este cambio se trataría como un bug. El `try` solo envuelve la petición, no la lectura del JSON, y los `Error` siguen saliendo. El costo es que cualquier otra `Exception` rara de la petición también se verá como un fallo de red. **No:** atrapar solo `TlsException`, porque obliga a importar `dart:io`, que no está disponible en navegadores.
 - **Sí:** `toFailure` recibe el `StackTrace` y usa `Error.throwWithStackTrace`. **No:** `throw error`, porque crea una traza nueva que apunta a `failure_mapper.dart` y oculta el origen del bug. Se comprobó con un ejemplo durante el paso 4.
 - **Sí:** la estrategia de URL hash, que es el valor por defecto de Flutter web. No se llama a `usePathUrlStrategy`. Las URLs recargan sin configurar el servidor.
 - **Sí:** solo existen `/` y la pantalla de ruta desconocida. **No:** `/pokemon/:id` vacía. Llega con su pantalla en la SPEC 03.
