@@ -3,11 +3,17 @@ import 'package:http/http.dart' as http;
 
 import 'core/network/api_client.dart';
 import 'core/network/http_api_client.dart';
+import 'features/pokemon/data/datasources/pokemon_detail_remote_data_source.dart';
+import 'features/pokemon/data/datasources/pokemon_detail_remote_data_source_impl.dart';
 import 'features/pokemon/data/datasources/pokemon_remote_data_source.dart';
 import 'features/pokemon/data/datasources/pokemon_remote_data_source_impl.dart';
+import 'features/pokemon/data/repositories/pokemon_detail_repository_impl.dart';
 import 'features/pokemon/data/repositories/pokemon_repository_impl.dart';
+import 'features/pokemon/domain/repositories/pokemon_detail_repository.dart';
 import 'features/pokemon/domain/repositories/pokemon_repository.dart';
+import 'features/pokemon/domain/usecases/get_pokemon_detail.dart';
 import 'features/pokemon/domain/usecases/get_pokemon_page.dart';
+import 'features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
 import 'features/pokemon/presentation/cubits/pokemon_list_cubit.dart';
 
 final getIt = GetIt.instance;
@@ -25,5 +31,13 @@ void configureDependencies() {
       () => PokemonRepositoryImpl(remoteDataSource: getIt()),
     )
     ..registerLazySingleton(() => GetPokemonPage(repository: getIt()))
-    ..registerFactory(() => PokemonListCubit(getPokemonPage: getIt()));
+    ..registerFactory(() => PokemonListCubit(getPokemonPage: getIt()))
+    ..registerLazySingleton<PokemonDetailRemoteDataSource>(
+      () => PokemonDetailRemoteDataSourceImpl(apiClient: getIt()),
+    )
+    ..registerLazySingleton<PokemonDetailRepository>(
+      () => PokemonDetailRepositoryImpl(remoteDataSource: getIt()),
+    )
+    ..registerLazySingleton(() => GetPokemonDetail(repository: getIt()))
+    ..registerFactory(() => PokemonDetailCubit(getPokemonDetail: getIt()));
 }

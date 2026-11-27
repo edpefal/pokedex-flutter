@@ -7,6 +7,12 @@ import 'package:pokedex/features/pokemon/data/repositories/pokemon_repository_im
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
 import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_page.dart';
 import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_list_cubit.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_remote_data_source.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_remote_data_source_impl.dart';
+import 'package:pokedex/features/pokemon/data/repositories/pokemon_detail_repository_impl.dart';
+import 'package:pokedex/features/pokemon/domain/repositories/pokemon_detail_repository.dart';
+import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_detail.dart';
+import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
 import 'package:pokedex/injection.dart';
 
 void main() {
@@ -32,6 +38,31 @@ void main() {
   test('creates a new list cubit every time', () async {
     final first = getIt<PokemonListCubit>();
     final second = getIt<PokemonListCubit>();
+
+    expect(first, isNot(same(second)));
+
+    await first.close();
+    await second.close();
+  });
+
+  test('registers the detail data layer under its interfaces', () {
+    expect(
+      getIt<PokemonDetailRemoteDataSource>(),
+      isA<PokemonDetailRemoteDataSourceImpl>(),
+    );
+    expect(
+      getIt<PokemonDetailRepository>(),
+      isA<PokemonDetailRepositoryImpl>(),
+    );
+  });
+
+  test('registers the detail use case as a singleton', () {
+    expect(getIt<GetPokemonDetail>(), same(getIt<GetPokemonDetail>()));
+  });
+
+  test('creates a new detail cubit every time', () async {
+    final first = getIt<PokemonDetailCubit>();
+    final second = getIt<PokemonDetailCubit>();
 
     expect(first, isNot(same(second)));
 

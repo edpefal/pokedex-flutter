@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/error/failure.dart';
 import '../cubits/pokemon_list_state.dart';
 import '../formatters/failure_message.dart';
 import 'pokemon_card.dart';
@@ -81,21 +82,43 @@ class _PokemonGridState extends State<PokemonGrid> {
                   PokemonCard(pokemon: items[index]),
             ),
           ),
-          SliverToBoxAdapter(child: SafeArea(top: false, child: _footer())),
+          SliverToBoxAdapter(
+            child: SafeArea(
+              top: false,
+              child: _LoadMoreFooter(
+                isLoading: widget.state.isLoadingMore,
+                failure: widget.state.loadMoreFailure,
+                onRetry: widget.onRetry,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _footer() {
-    if (widget.state.isLoadingMore) {
+class _LoadMoreFooter extends StatelessWidget {
+  const _LoadMoreFooter({
+    required this.isLoading,
+    required this.failure,
+    required this.onRetry,
+  });
+
+  final bool isLoading;
+  final Failure? failure;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
       return const Padding(
         padding: EdgeInsets.all(24),
         child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final failure = widget.state.loadMoreFailure;
+    final failure = this.failure;
     if (failure == null) return const SizedBox.shrink();
 
     return Padding(
@@ -104,7 +127,7 @@ class _PokemonGridState extends State<PokemonGrid> {
         children: [
           Text(failureMessage(failure), textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          FilledButton(onPressed: widget.onRetry, child: const Text('Retry')),
+          FilledButton(onPressed: onRetry, child: const Text('Retry')),
         ],
       ),
     );

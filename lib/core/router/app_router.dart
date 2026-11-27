@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
 import '../../features/pokemon/presentation/cubits/pokemon_list_cubit.dart';
 import '../../features/pokemon/presentation/pages/pokedex_page.dart';
+import '../../features/pokemon/presentation/pages/pokemon_detail_route.dart';
 import '../../injection.dart';
 import 'not_found_page.dart';
 
@@ -15,6 +17,15 @@ GoRouter createAppRouter() {
           create: (_) => getIt<PokemonListCubit>()..loadFirstPage(),
           child: const PokedexPage(),
         ),
+        routes: [
+          GoRoute(
+            path: 'pokemon/:id',
+            builder: (context, state) => PokemonDetailRoute(
+              rawId: state.pathParameters['id'],
+              createCubit: () => getIt<PokemonDetailCubit>(),
+            ),
+          ),
+        ],
       ),
     ],
     errorBuilder: (context, state) => const NotFoundPage(),
