@@ -33,6 +33,10 @@ lib/
 - **Estados:** sealed classes con `equatable`, sin generación de código.
 - **Tests:** usan fakes o mocks (`mocktail`) de las interfaces, nunca implementaciones con red o disco reales. Los tests unitarios pasan los fakes por constructor, sin `getIt`. Si un test necesita el contenedor, registra fakes y llama a `getIt.reset()` en `tearDown`.
 
+## Decisiones de producto
+
+- El listado muestra **todos los Pokémon** que devuelve `/pokemon`, incluidas las formas alternativas (ids desde 10001). No se corta en la Pokédex nacional (#1025).
+
 ## Convenciones
 
 - Las specs están en `specs/`, en español. Solo se implementa una spec con estado **Aprobado**.
