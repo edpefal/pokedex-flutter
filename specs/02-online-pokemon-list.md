@@ -125,10 +125,12 @@ Las rutas son relativas a `lib/features/pokemon/`.
 | `loadMore()` con `Failure` | Se conserva la lista y se guarda `loadMoreFailure` |
 | `loadMore()` sin `Loaded`, cargando, sin `hasMore` o con `loadMoreFailure` | Se ignora |
 | `retryLoadMore()` | Limpia `loadMoreFailure` y vuelve a pedir la misma página |
+| La lista se recarga mientras `loadMore()` espera | La respuesta anterior se descarta, tanto si trae una página como un `Failure` |
 
 - El offset de la siguiente página es la cantidad de páginas cargadas por 20, no la cantidad de elementos.
 - Los elementos con un id que ya está en la lista no se agregan.
 - Si el Cubit se cerró mientras esperaba, no emite.
+- Para detectar una respuesta anterior, `loadMore()` comprueba que el estado siga siendo el mismo objeto que emitió antes de esperar. Hoy la pantalla no permite recargar durante una carga adicional, así que es una protección.
 
 ### Textos de la interfaz
 
@@ -191,6 +193,7 @@ Las rutas son relativas a `lib/features/pokemon/`.
 - **Sí:** nombre `Mr Mime` y número `#0025`. Hay más de 1000 entradas, y los ids de las formas tienen 5 dígitos (`#10001`). El nombre ocupa como máximo 2 líneas y después se corta con puntos suspensivos. Se acepta que algunos nombres, como `Ho Oh`, pierdan el guion oficial.
 - **Sí:** grid con `SliverGridDelegateWithMaxCrossAxisExtent` de 180 px. Es una sola configuración y evita tarjetas enormes en Chrome. Los breakpoints llegan en la SPEC 05.
 - **Sí:** el umbral de scroll es de 400 px.
+- **Sí:** se descarta la respuesta de `loadMore()` si la lista se recargó mientras tanto, para no mezclar páginas de dos cargas. Se agregó en el paso 6 y tiene test.
 - **Sí:** la lista vacía tiene **Retry**, para que no sea una pantalla sin salida.
 - **Sí:** el smoke test ahora usa `getIt` con fakes y `getIt.reset()`, porque la ruta `/` obtiene el Cubit del contenedor. Reemplaza el criterio de la SPEC 01 y lo permite `CLAUDE.md`. El fake devuelve una página vacía para no cargar imágenes en el test.
 
