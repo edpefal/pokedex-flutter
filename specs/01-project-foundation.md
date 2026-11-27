@@ -1,6 +1,6 @@
 # SPEC 01 — Base del proyecto
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** ninguna
 > **Fecha:** 2026-11-26
 > **Objetivo:** Crear el proyecto Flutter para iOS, Android y web con arquitectura limpia por feature y la base técnica compartida (tema, rutas, cliente HTTP y errores).
