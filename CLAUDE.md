@@ -31,6 +31,7 @@ lib/
 - **Modelos:** los DTO viven en `data/models/` con `fromJson` y se convierten en entidades de `domain/entities/`. La UI nunca ve DTOs ni excepciones.
 - **Errores:** el datasource lanza excepciones. El repositorio las convierte en `Failure` con `toFailure` (`lib/core/error/`) y lo lanza con la traza original: `catch (e, s) { Error.throwWithStackTrace(toFailure(e, s), s); }`. El Cubit captura `Failure`.
 - **Estados:** sealed classes con `equatable`, sin generación de código.
+- **Constantes privadas:** se declaran fuera de la clase, como `const _name` de nivel superior, después de los imports y antes de la clase. No se usa `static const _name` dentro de la clase.
 - **Tests:** usan fakes o mocks (`mocktail`) de las interfaces, nunca implementaciones con red o disco reales. Los tests unitarios pasan los fakes por constructor, sin `getIt`. Si un test necesita el contenedor, registra fakes y llama a `getIt.reset()` en `tearDown`.
 
 ## Decisiones de producto
