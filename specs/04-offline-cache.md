@@ -1,6 +1,6 @@
 # SPEC 04 — Caché y modo offline
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03
 > **Fecha:** 2026-11-27
 > **Objetivo:** Guardar con Hive CE las páginas del listado y los detalles visitados, usarlos durante 24 horas y, una vez vencidos, mostrarlos al instante mientras se actualizan sin que el usuario lo note.
