@@ -10,7 +10,8 @@ import 'pokemon_type_chip.dart';
 
 const _maxSpriteSize = 240.0;
 
-/// The content of a loaded detail, in a single scrollable column.
+const _maxContentWidth = 600.0;
+
 class PokemonDetailView extends StatelessWidget {
   const PokemonDetailView({required this.pokemon, super.key});
 
@@ -23,64 +24,72 @@ class PokemonDetailView extends StatelessWidget {
     return SingleChildScrollView(
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxSpriteSize),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: PokemonSprite(url: pokemon.spriteUrl),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                formatPokemonName(pokemon.name),
-                style: textTheme.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final type in pokemon.types) PokemonTypeChip(type: type),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Measure(
-                      label: 'Height',
-                      value: formatHeight(pokemon.heightInDecimeters),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _maxSpriteSize,
+                      ),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: PokemonSprite(url: pokemon.spriteUrl),
+                      ),
                     ),
                   ),
-                  Expanded(
-                    child: _Measure(
-                      label: 'Weight',
-                      value: formatWeight(pokemon.weightInHectograms),
-                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    formatPokemonName(pokemon.name),
+                    style: textTheme.headlineMedium,
+                    textAlign: TextAlign.center,
                   ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final type in pokemon.types)
+                        PokemonTypeChip(type: type),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Measure(
+                          label: 'Height',
+                          value: formatHeight(pokemon.heightInDecimeters),
+                        ),
+                      ),
+                      Expanded(
+                        child: _Measure(
+                          label: 'Weight',
+                          value: formatWeight(pokemon.weightInHectograms),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const _SectionTitle('Abilities'),
+                  if (pokemon.abilities.isEmpty)
+                    const Text('No abilities listed.')
+                  else
+                    for (final ability in pokemon.abilities)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(_abilityLabel(ability)),
+                      ),
+                  const _SectionTitle('Base stats'),
+                  for (final stat in pokemon.stats) PokemonStatRow(stat: stat),
                 ],
               ),
-              const _SectionTitle('Abilities'),
-              if (pokemon.abilities.isEmpty)
-                const Text('No abilities listed.')
-              else
-                for (final ability in pokemon.abilities)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(_abilityLabel(ability)),
-                  ),
-              const _SectionTitle('Base stats'),
-              for (final stat in pokemon.stats) PokemonStatRow(stat: stat),
-            ],
+            ),
           ),
         ),
       ),

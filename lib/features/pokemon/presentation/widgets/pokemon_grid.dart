@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../domain/entities/pokemon_summary.dart';
 import '../cubits/pokemon_list_state.dart';
 import '../formatters/failure_message.dart';
 import 'pokemon_card.dart';
@@ -13,6 +14,7 @@ class PokemonGrid extends StatefulWidget {
     required this.state,
     required this.onLoadMore,
     required this.onRetry,
+    required this.onPokemonTap,
     super.key,
   });
 
@@ -21,6 +23,8 @@ class PokemonGrid extends StatefulWidget {
   final VoidCallback onLoadMore;
 
   final VoidCallback onRetry;
+
+  final ValueChanged<PokemonSummary> onPokemonTap;
 
   @override
   State<PokemonGrid> createState() => _PokemonGridState();
@@ -39,7 +43,6 @@ class _PokemonGridState extends State<PokemonGrid> {
   @override
   void didUpdateWidget(PokemonGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A new page may still not fill the screen, and then nothing scrolls.
     _checkAfterLayout();
   }
 
@@ -55,6 +58,7 @@ class _PokemonGridState extends State<PokemonGrid> {
 
   void _loadMoreIfNearEnd() {
     if (!mounted || !_controller.hasClients) return;
+    if (!_controller.position.hasContentDimensions) return;
     if (_controller.position.extentAfter < _loadMoreThreshold) {
       widget.onLoadMore();
     }
@@ -64,7 +68,6 @@ class _PokemonGridState extends State<PokemonGrid> {
   Widget build(BuildContext context) {
     final items = widget.state.items;
 
-    // Covers a window that changes size without any scroll.
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
         _checkAfterLayout();
@@ -78,8 +81,10 @@ class _PokemonGridState extends State<PokemonGrid> {
             sliver: SliverGrid.builder(
               gridDelegate: pokemonGridDelegate,
               itemCount: items.length,
-              itemBuilder: (context, index) =>
-                  PokemonCard(pokemon: items[index]),
+              itemBuilder: (context, index) => PokemonCard(
+                pokemon: items[index],
+                onTap: () => widget.onPokemonTap(items[index]),
+              ),
             ),
           ),
           SliverToBoxAdapter(

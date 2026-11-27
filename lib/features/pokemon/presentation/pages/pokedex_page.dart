@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../cubits/pokemon_list_cubit.dart';
 import '../cubits/pokemon_list_state.dart';
@@ -28,6 +29,7 @@ class PokedexPage extends StatelessWidget {
                 state: state,
                 onLoadMore: cubit.loadMore,
                 onRetry: cubit.retryLoadMore,
+                onPokemonTap: (pokemon) => context.go('/pokemon/${pokemon.id}'),
               ),
               PokemonListEmpty() => MessageView(
                 message: 'No Pokémon found.',

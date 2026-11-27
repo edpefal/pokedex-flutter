@@ -148,6 +148,7 @@ Respuestas comprobadas el 2026-11-27:
 
 - Barra superior: el número (`#0025`) en todos los estados con id válido, y "Pokédex" con un id inválido.
 - Una sola columna con scroll vertical, dentro de las safe areas: sprite, nombre, tipos, altura y peso, habilidades y stats.
+- El contenido mide como máximo 600 px de ancho y se centra. El área de scroll ocupa todo el ancho.
 - El sprite es grande y cuadrado, de hasta 240 px de lado. Si `front_default` es `null`, se muestra el placeholder sin intentar descargar.
 - **Tipos:** un chip por tipo, con un color para cada uno de los 18 tipos y un color neutro para los desconocidos. El texto es claro u oscuro según el fondo.
 - **Altura y peso:** se divide entre 10 y se muestra un decimal con punto: `4` → `0.4 m`, `60` → `6.0 kg`.
