@@ -5,10 +5,14 @@ import 'package:flutter/material.dart';
 class PokemonSprite extends StatelessWidget {
   const PokemonSprite({required this.url, super.key});
 
-  final String url;
+  /// Null for the Pokémon without a sprite: nothing is downloaded.
+  final String? url;
 
   @override
   Widget build(BuildContext context) {
+    final url = this.url;
+    if (url == null) return const _SpritePlaceholder();
+
     return CachedNetworkImage(
       imageUrl: url,
       fit: BoxFit.contain,
