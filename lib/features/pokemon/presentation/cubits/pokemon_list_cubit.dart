@@ -5,8 +5,6 @@ import '../../domain/entities/pokemon_summary.dart';
 import '../../domain/usecases/get_pokemon_page.dart';
 import 'pokemon_list_state.dart';
 
-const _pageSize = 20;
-
 class PokemonListCubit extends Cubit<PokemonListState> {
   PokemonListCubit({required this._getPokemonPage})
     : super(const PokemonListLoading());
@@ -26,7 +24,7 @@ class PokemonListCubit extends Cubit<PokemonListState> {
     emit(const PokemonListLoading());
 
     try {
-      final page = await _getPokemonPage(offset: 0, limit: _pageSize);
+      final page = await _getPokemonPage(offset: 0, limit: pokemonPageSize);
       if (isClosed) return;
 
       _loadedPages = 1;
@@ -63,8 +61,8 @@ class PokemonListCubit extends Cubit<PokemonListState> {
 
     try {
       final page = await _getPokemonPage(
-        offset: _loadedPages * _pageSize,
-        limit: _pageSize,
+        offset: _loadedPages * pokemonPageSize,
+        limit: pokemonPageSize,
       );
       // The list may have been reloaded while we were waiting.
       if (isClosed || !identical(state, loading)) return;

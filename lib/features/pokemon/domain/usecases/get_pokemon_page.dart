@@ -1,7 +1,8 @@
 import '../entities/pokemon_page.dart';
 import '../repositories/pokemon_repository.dart';
 
-const _defaultPageSize = 20;
+/// Number of Pokémon in each page.
+const pokemonPageSize = 20;
 
 /// Loads one page of the Pokémon list.
 class GetPokemonPage {
@@ -10,10 +11,7 @@ class GetPokemonPage {
   final PokemonRepository _repository;
 
   /// Throws a `Failure` if the page cannot be loaded.
-  Future<PokemonPage> call({
-    required int offset,
-    int limit = _defaultPageSize,
-  }) {
+  Future<PokemonPage> call({required int offset, int limit = pokemonPageSize}) {
     return _repository.getPokemonPage(offset: offset, limit: limit);
   }
 }
