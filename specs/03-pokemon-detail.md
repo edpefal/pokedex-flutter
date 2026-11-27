@@ -1,6 +1,6 @@
 # SPEC 03 — Detalle de Pokémon
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-11-27
 > **Objetivo:** Mostrar el detalle de un Pokémon, obtenido del endpoint de detalle, en una pantalla accesible desde la lista y por URL.
