@@ -2,10 +2,10 @@ import 'cache_store.dart';
 
 final class NoCacheStore implements CacheStore {
   @override
-  Future<String?> read(String key) async => null;
+  Future<Object?> read(String key) async => null;
 
   @override
-  Future<void> write(String key, String value) async {}
+  Future<void> write(String key, Object value) async {}
 
   @override
   Future<void> delete(String key) async {}

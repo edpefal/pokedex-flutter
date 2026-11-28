@@ -11,9 +11,9 @@ Future<CacheStore> openCacheStore(Future<CacheStore> Function() open) async {
   try {
     final store = await open();
 
-    if (await store.read(_schemaVersionKey) != '$cacheSchemaVersion') {
+    if (await store.read(_schemaVersionKey) != cacheSchemaVersion) {
       await store.clear();
-      await store.write(_schemaVersionKey, '$cacheSchemaVersion');
+      await store.write(_schemaVersionKey, cacheSchemaVersion);
     }
     return store;
   } catch (_) {

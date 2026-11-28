@@ -19,6 +19,7 @@ El enunciado pide que los datos cargados antes estén disponibles sin conexión.
 - Si la actualización falla con un error conocido, se conservan los datos vencidos.
 - Repositorios y use cases que entregan un `Stream`, y Cubits que actualizan la pantalla cuando llegan los datos nuevos.
 - `cachedAt` en cada entrada y `schemaVersion` para todo el caché.
+- `TypeAdapter` de Hive CE escritos a mano para guardar los modelos.
 - Datasources locales del listado y del detalle, separados.
 - Reloj inyectable.
 - Funcionamiento sin caché si el almacenamiento no se puede usar.
@@ -43,14 +44,15 @@ No cambian las entidades, los estados, las páginas ni los widgets. Sí cambian 
 ```dart
 // lib/core/cache/cache_store.dart
 abstract interface class CacheStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
+  Future<Object?> read(String key);
+  Future<void> write(String key, Object value);
   Future<void> delete(String key);
   Future<void> clear();
 }
 
 // lib/core/cache/hive_cache_store.dart
-final class HiveCacheStore implements CacheStore {}   // sobre un Box<String>
+final class HiveCacheStore implements CacheStore {}   // sobre un LazyBox
+Future<CacheStore> openHiveCacheStore();
 
 // lib/core/cache/no_cache_store.dart
 final class NoCacheStore implements CacheStore {}     // no guarda nada
@@ -88,6 +90,16 @@ class GetPokemonDetail {
   Stream<PokemonDetail> call(int id);
 }
 
+// lib/features/pokemon/data/adapters/ (un archivo por adaptador)
+final class PokemonPageModelAdapter extends TypeAdapter<PokemonPageModel> {}       // typeId 0
+final class PokemonSummaryModelAdapter extends TypeAdapter<PokemonSummaryModel> {} // typeId 1
+final class PokemonDetailModelAdapter extends TypeAdapter<PokemonDetailModel> {}   // typeId 2
+final class PokemonAbilityAdapter extends TypeAdapter<PokemonAbility> {}           // typeId 3
+final class PokemonStatAdapter extends TypeAdapter<PokemonStat> {}                 // typeId 4
+
+// lib/features/pokemon/data/adapters/register_pokemon_adapters.dart
+void registerPokemonAdapters();
+
 // lib/features/pokemon/data/datasources/pokemon_local_data_source.dart
 abstract interface class PokemonLocalDataSource {
   Future<CacheEntry<PokemonPageModel>?> getPokemonPage({
@@ -114,25 +126,30 @@ Los dos repositorios reciben además su datasource local y un `Clock`.
 
 ### Formato guardado
 
-- Hay un solo box, `pokemon_cache`. Cada valor es un texto JSON, sin adaptadores ni generación de código.
-- Cada entrada tiene la forma `{ "cachedAt": "2026-11-27T18:00:00.000Z", "data": { ... } }`.
+- Hay un solo `LazyBox`, `pokemon_cache`. Cada entrada se lee solo cuando se pide.
+- Cada entrada es un mapa `{ 'cachedAt': DateTime en UTC, 'data': modelo }`. Hive guarda el mapa y la fecha sin adaptadores propios, así que `CacheEntry` no necesita uno.
+- `data` es un modelo, que Hive guarda con su adaptador.
 
-| Clave | Contenido de `data` |
+| Clave | Contenido |
 |---|---|
-| `page:{offset}:{limit}` | `next` y los `results`, con `id` y `name` |
-| `detail:{id}` | Los campos de `PokemonDetailModel` |
-| `schemaVersion` | El número de versión, como texto y sin envoltura |
+| `page:{offset}:{limit}` | Entrada con un `PokemonPageModel` |
+| `detail:{id}` | Entrada con un `PokemonDetailModel` |
+| `schemaVersion` | El número de versión, como `int` y sin mapa |
 
-- Solo se guardan los campos que usa la app, no la respuesta completa de la API.
-- `PokemonPageModel`, `PokemonSummaryModel` y `PokemonDetailModel` agregan `toCacheJson()` y `fromCacheJson()`. `fromJson` sigue leyendo la respuesta de la API.
+- Solo se guardan los campos de los modelos, no la respuesta completa de la API.
+- Cada adaptador escribe y lee sus campos en un orden fijo. No hay generación de código.
+- `PokemonAbility` y `PokemonStat` son clases de `domain`. Sus adaptadores están en `data/`, así que `domain` no importa Hive.
+- Los `typeId` son únicos y no se reutilizan.
+- Al leer una lista, cada elemento se comprueba en ese momento, para que un dato inválido falle al leer y no después.
 - La entidad se arma al leer. Por eso, la URL del sprite del listado no se guarda.
 
 ### Versión del esquema
 
 - Al abrir, `openCacheStore` compara la versión guardada con `cacheSchemaVersion`.
+- Se usa un `LazyBox` para poder leer la versión y borrar el caché sin decodificar las demás entradas. Un box normal las decodifica todas al abrirse, y una entrada con otro formato podría impedir la apertura en cada arranque.
 - Si falta o es distinta, borra todo el caché y guarda la versión actual.
 - Si abrir, leer la versión, borrar o escribirla falla, devuelve `NoCacheStore`. Así nunca se leen datos de otro formato.
-- `cacheSchemaVersion` se sube a mano cada vez que cambia el formato guardado.
+- `cacheSchemaVersion` se sube a mano cada vez que cambia el formato guardado, incluidos los campos de un adaptador o su orden. Sigue en 1, porque todavía no se ha guardado nada en ningún dispositivo.
 
 ### Tabla de comportamiento
 
@@ -158,7 +175,8 @@ Cada llamada entrega uno o dos valores por un `Stream` y después lo cierra.
 - La respuesta nueva se guarda **antes** de entregarla. Así queda guardada aunque la pantalla ya se haya cerrado.
 - Si la actualización falla, la entrada no se modifica: ni se borra ni se renueva `cachedAt`. La siguiente llamada vuelve a pedir a la API.
 - Los errores conservan la traza original, igual que en las SPEC 02 y 03.
-- `cacheFirst` aplica las filas 1 a 7, 9 y 10. La fila 8 la aplica el datasource local: una entrada es ilegible si el texto no es JSON, `cachedAt` no es una fecha o `data` no tiene la forma esperada. Si borrarla falla, también se trata como ausente.
+- `cacheFirst` aplica las filas 1 a 7, 9 y 10. La fila 8 la aplica el datasource local: una entrada es ilegible si leerla lanza un error, no es un mapa, `cachedAt` no es una fecha o `data` no es el modelo esperado. Con adaptadores no se puede distinguir un fallo al decodificar de otro fallo de lectura, así que ante cualquiera intenta borrarla. Si borrarla falla, también se trata como ausente.
+- La fila 9 cubre cualquier error que el datasource local deje salir.
 
 ### Cubits
 
@@ -187,16 +205,17 @@ El resto de su comportamiento sigue como en la SPEC 03.
 
 ### Arranque
 
-- `main()` llama a `WidgetsFlutterBinding.ensureInitialized()`, abre el caché y pasa el resultado a `configureDependencies(cacheStore: ...)`.
+- `main()` llama a `WidgetsFlutterBinding.ensureInitialized()` y a `registerPokemonAdapters()`, abre el caché con `openCacheStore(openHiveCacheStore)` y pasa el resultado a `configureDependencies(cacheStore: ...)`.
+- `openHiveCacheStore` inicializa Hive y abre el box.
 - `configureDependencies` registra ese `CacheStore` bajo su interfaz. Los tests le pasan uno falso, sin disco.
 
 ## Plan de implementación
 
 1. **Almacén y versión.** Agregar `hive_ce` y `hive_ce_flutter`. Crear `CacheStore`, `NoCacheStore`, `CacheEntry` y `openCacheStore`. Tests con un almacén falso: versión igual, ausente y distinta, y cada fallo que termina en `NoCacheStore`.
-2. **Modelos.** Agregar `toCacheJson()` y `fromCacheJson()` a los tres modelos. Tests: lo guardado se lee igual, incluidos `next` nulo, `spriteUrl` nulo, habilidades vacías y datos con forma inválida.
+2. **Adaptadores.** Cambiar `CacheStore`, `NoCacheStore`, `openCacheStore` y el almacén falso del paso 1 para guardar objetos en lugar de textos. Crear los cinco adaptadores y `registerPokemonAdapters`. Tests: cada modelo se escribe en bytes y se lee igual, en memoria y sin disco, incluidos `next` nulo, `spriteUrl` nulo y listas vacías; datos de otra forma fallan al leer; y los `typeId` no se repiten.
 3. **Datasources locales.** Crear las dos interfaces y sus implementaciones. Tests con un almacén falso: claves, `cachedAt` en UTC, entrada ausente, y entrada ilegible que se borra, también si el borrado falla.
 4. **Lógica de caché.** Crear `Clock`, `cacheTtl` y `cacheFirst`. Tests de sus filas, con un reloj falso y comprobando el orden de lo que entrega; que guarda antes de entregar el valor nuevo; y los límites: justo antes de 24 horas, justo a las 24 horas y `cachedAt` en el futuro.
-5. **Almacén real y arranque.** Crear `HiveCacheStore`. Actualizar `lib/main.dart`, `lib/injection.dart` y `test/injection_test.dart` para abrir el caché y registrarlo. Los repositorios todavía no lo usan. Prueba manual: la app arranca igual en Chrome.
+5. **Almacén real y arranque.** Crear `HiveCacheStore` y `openHiveCacheStore`. Actualizar `lib/main.dart`, `lib/injection.dart` y `test/injection_test.dart` para abrir el caché y registrarlo. Los repositorios todavía no lo usan. Prueba manual: la app arranca igual en Chrome.
 6. **Detalle con caché.** Cambiar a `Stream` el contrato, `PokemonDetailRepositoryImpl`, `GetPokemonDetail` y `PokemonDetailCubit`, y registrar su datasource local. Tests del repositorio, con un caso por cada fila; la fila 8 usa el datasource local real sobre un almacén falso. Actualizar los tests del use case y del Cubit. Prueba manual: en Chrome, un detalle ya visto no se vuelve a pedir al recargar.
 7. **Lista con caché.** Lo mismo para el listado, con `PokemonListCubit` guardando las páginas por separado y usando generaciones. Tests del repositorio por fila. Tests del Cubit: reemplazo de una página sin cambiar las demás, actualización mientras carga la siguiente o con `loadMoreFailure`, descarte de una generación anterior, ids repetidos, cambio de `hasMore` y paso a `Empty`. Actualizar `test/app_test.dart`.
 8. **Verificación en dispositivos.** Sin cambios de código previstos. Probar el modo avión en un teléfono Android y en iOS, la actualización de datos vencidos y el borrado del caché al subir `cacheSchemaVersion`.
@@ -221,7 +240,9 @@ El resto de su comportamiento sigue como en la SPEC 03.
 - [ ] Sin red y sin caché, la primera carga de la lista muestra el error y **Retry**.
 - [ ] En el teléfono y sin red, las imágenes ya vistas aparecen y las demás muestran el placeholder.
 - [ ] Ningún archivo de `domain/` importa `flutter`, `http`, `hive_ce`, `data/` ni `presentation/`.
-- [ ] `grep -rl "package:hive_ce" lib/` solo devuelve archivos de `lib/core/cache/`.
+- [ ] `grep -rl "package:hive_ce" lib/` solo devuelve archivos de `lib/core/cache/` y `lib/features/pokemon/data/adapters/`.
+- [ ] Cada adaptador tiene un test que escribe y lee su clase.
+- [ ] `pubspec.yaml` no incluye `hive_ce_generator` ni `build_runner`.
 - [ ] `grep -rlE "getIt|GetIt" lib/` solo devuelve `lib/injection.dart`, `lib/core/router/app_router.dart` y, si lo usa, `lib/main.dart`.
 - [ ] No cambia ningún archivo de `domain/entities/`, `presentation/pages/`, `presentation/widgets/` ni los archivos de estados.
 
@@ -239,8 +260,11 @@ El resto de su comportamiento sigue como en la SPEC 03.
 - **Sí:** no se pide ni se guarda el total de especies. Lo decidió el usuario. La app muestra todas las entradas de `/pokemon` y `next` ya viene en cada página guardada.
 - **Sí:** un problema del caché nunca impide usar la app con red: entrada ilegible, fallo al leer o escribir, o almacenamiento que no abre.
 - **Sí:** las imágenes solo se verifican. **No:** igualar su caducidad a la de los datos.
-- **Sí:** textos JSON en un solo box. **No:** `TypeAdapter`, porque requiere generación de código o adaptadores escritos a mano.
-- **Sí:** `CacheStore` como interfaz. Permite probar sin disco, como pide `CLAUDE.md`, y usar `NoCacheStore` como respaldo.
+- **Sí:** `TypeAdapter` en un solo box. Lo decidió el usuario durante el paso 2: Hive devuelve directamente los modelos. **No:** textos JSON, como decía la primera versión de esta spec.
+- **Sí:** adaptadores escritos a mano. Lo eligió el usuario, para no usar generación de código, como en el resto del proyecto. El costo es mantener a mano el orden de los campos. **No:** `hive_ce_generator` ni `build_runner`.
+- **Sí:** `LazyBox`, para que una entrada con otro formato no impida abrir el caché ni comprobar su versión.
+- **Sí:** cada entrada es un mapa con la fecha y el modelo. **No:** un adaptador para `CacheEntry`, que es genérico.
+- **Sí:** `CacheStore` como interfaz que guarda objetos y no depende de Hive. Permite probar sin disco, como pide `CLAUDE.md`, y usar `NoCacheStore` como respaldo.
 - **Sí:** un datasource local para el listado y otro para el detalle, como los datasources remotos de la SPEC 03.
 - **Sí:** la lógica de la tabla vive una sola vez en `cacheFirst` y la usan los dos repositorios. **No:** repetirla en cada repositorio.
 - **Sí:** reloj inyectable, para probar el TTL sin esperar.
@@ -257,6 +281,8 @@ El resto de su comportamiento sigue como en la SPEC 03.
 | Al recorrer sin red muchas páginas vencidas se lanzan muchas peticiones que fallan | Se acepta. Cada una termina como máximo a los 10 segundos y no afecta la pantalla. |
 | Cambiar los contratos obliga a tocar código y tests que ya funcionan | Los pasos 6 y 7 cambian una feature completa cada uno, y la app queda funcionando después de cada paso. |
 | Un cambio de formato sin subir `cacheSchemaVersion` | Las entradas que no se puedan leer se borran. Aun así, la versión se sube con cada cambio. |
+| Un adaptador escrito a mano escribe y lee en distinto orden. Si dos campos tienen el mismo tipo, como `height` y `weight`, no habría error | Un test por adaptador, con valores distintos en cada campo. |
+| El formato binario no se puede revisar a simple vista | Se acepta. |
 | `HiveCacheStore` usa disco o IndexedDB y no tiene tests unitarios | Solo envuelve el box, y se verifica en Chrome, Android e iOS. |
 | El navegador puede borrar o bloquear el almacenamiento | La app funciona con red mediante `NoCacheStore` o pidiendo de nuevo los datos. |
 | El caché crece sin límite | Solo guarda campos usados y lo visitado. No se limita en esta spec. |

@@ -4,24 +4,25 @@ import 'package:pokedex/core/cache/open_cache_store.dart';
 
 import '../../helpers/fake_cache_store.dart';
 
-const _current = '$cacheSchemaVersion';
-
 void main() {
   group('openCacheStore', () {
     test('keeps the data saved with the current schema version', () async {
-      final fake = FakeCacheStore({'schemaVersion': _current, 'a': 'data'});
+      final fake = FakeCacheStore({
+        'schemaVersion': cacheSchemaVersion,
+        'a': 'data',
+      });
 
       final store = await openCacheStore(() async => fake);
 
       expect(store, same(fake));
-      expect(fake.values, {'schemaVersion': _current, 'a': 'data'});
+      expect(fake.values, {'schemaVersion': cacheSchemaVersion, 'a': 'data'});
     });
 
-    for (final (name, values) in <(String, Map<String, String>)>[
+    for (final (name, values) in <(String, Map<String, Object>)>[
       ('there is no saved version', {'a': 'data'}),
-      ('the saved version is older', {'schemaVersion': '0', 'a': 'data'}),
-      ('the saved version is newer', {'schemaVersion': '99', 'a': 'data'}),
-      ('the saved version is not a number', {'schemaVersion': '?', 'a': 'b'}),
+      ('the saved version is older', {'schemaVersion': 0, 'a': 'data'}),
+      ('the saved version is newer', {'schemaVersion': 99, 'a': 'data'}),
+      ('the saved version is not an int', {'schemaVersion': '1', 'a': 'data'}),
     ]) {
       test('clears the cache when $name', () async {
         final fake = FakeCacheStore(values);
@@ -29,7 +30,7 @@ void main() {
         final store = await openCacheStore(() async => fake);
 
         expect(store, same(fake));
-        expect(fake.values, {'schemaVersion': _current});
+        expect(fake.values, {'schemaVersion': cacheSchemaVersion});
       });
     }
 
@@ -47,7 +48,7 @@ void main() {
       ('the version cannot be written', (fake) => fake.failsOnWrite = true),
     ]) {
       test('uses NoCacheStore when $name', () async {
-        final fake = FakeCacheStore({'schemaVersion': '0', 'a': 'data'});
+        final fake = FakeCacheStore({'schemaVersion': 0, 'a': 'data'});
         breakStore(fake);
 
         final store = await openCacheStore(() async => fake);

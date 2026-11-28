@@ -2,9 +2,9 @@ import 'package:pokedex/core/cache/cache_store.dart';
 
 /// An in-memory [CacheStore] whose operations can be made to fail.
 final class FakeCacheStore implements CacheStore {
-  FakeCacheStore([Map<String, String>? values]) : values = {...?values};
+  FakeCacheStore([Map<String, Object>? values]) : values = {...?values};
 
-  final Map<String, String> values;
+  final Map<String, Object> values;
 
   bool failsOnRead = false;
   bool failsOnWrite = false;
@@ -12,13 +12,13 @@ final class FakeCacheStore implements CacheStore {
   bool failsOnClear = false;
 
   @override
-  Future<String?> read(String key) async {
+  Future<Object?> read(String key) async {
     if (failsOnRead) throw StateError('read failed');
     return values[key];
   }
 
   @override
-  Future<void> write(String key, String value) async {
+  Future<void> write(String key, Object value) async {
     if (failsOnWrite) throw StateError('write failed');
     values[key] = value;
   }
