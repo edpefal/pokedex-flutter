@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/widgets/pokemon_sprite.dart';
 import '../../domain/entities/pokemon_summary.dart';
-import '../formatters/pokemon_formatters.dart';
 import 'pokemon_row_layout.dart';
-import 'pokemon_sprite.dart';
 
 class PokemonRow extends StatelessWidget {
   const PokemonRow({required this.pokemon, required this.onTap, super.key});

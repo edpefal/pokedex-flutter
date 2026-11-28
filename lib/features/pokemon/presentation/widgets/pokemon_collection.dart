@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/layout/breakpoints.dart';
+import '../../../pokemon_shared/presentation/formatters/failure_message.dart';
 import '../../domain/entities/pokemon_summary.dart';
 import '../cubits/pokemon_list_state.dart';
-import '../formatters/failure_message.dart';
 import 'pokemon_card.dart';
 import 'pokemon_grid_layout.dart';
 import 'pokemon_row.dart';

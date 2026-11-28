@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/widgets/message_view.dart';
 import '../cubits/pokemon_detail_cubit.dart';
 import '../cubits/pokemon_detail_state.dart';
 import '../formatters/detail_failure_message.dart';
-import '../formatters/pokemon_formatters.dart';
-import '../widgets/message_view.dart';
 import '../widgets/pokemon_detail_view.dart';
 
 class PokemonDetailPage extends StatelessWidget {

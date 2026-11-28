@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/layout/breakpoints.dart';
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/widgets/pokemon_sprite.dart';
 import '../../domain/entities/pokemon_ability.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../formatters/pokemon_detail_formatters.dart';
-import '../formatters/pokemon_formatters.dart';
-import 'pokemon_sprite.dart';
 import 'pokemon_stat_row.dart';
 import 'pokemon_type_chip.dart';
 

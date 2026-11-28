@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../pokemon_shared/presentation/formatters/failure_message.dart';
+import '../../../pokemon_shared/presentation/widgets/message_view.dart';
 import '../cubits/pokemon_list_cubit.dart';
 import '../cubits/pokemon_list_state.dart';
-import '../formatters/failure_message.dart';
-import '../widgets/message_view.dart';
 import '../widgets/pokemon_collection.dart';
 import '../widgets/pokemon_collection_skeleton.dart';
 

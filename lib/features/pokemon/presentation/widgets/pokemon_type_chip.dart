@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../formatters/pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
 
 const _typeColors = <String, Color>{
   'normal': Color(0xFFA8A77A),

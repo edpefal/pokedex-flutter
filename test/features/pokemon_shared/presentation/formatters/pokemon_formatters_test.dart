@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/presentation/formatters/pokemon_formatters.dart';
+import 'package:pokedex/features/pokemon_shared/presentation/formatters/pokemon_formatters.dart';
 
 void main() {
   group('formatPokemonNumber', () {

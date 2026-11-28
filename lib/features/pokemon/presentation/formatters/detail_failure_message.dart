@@ -1,5 +1,5 @@
 import '../../../../core/error/failure.dart';
-import 'failure_message.dart';
+import '../../../pokemon_shared/presentation/formatters/failure_message.dart';
 
 String detailFailureMessage(Failure failure) {
   return switch (failure) {

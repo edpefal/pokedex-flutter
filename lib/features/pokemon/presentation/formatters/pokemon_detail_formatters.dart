@@ -1,4 +1,4 @@
-import 'pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
 
 String formatHeight(int decimeters) {
   return '${(decimeters / 10).toStringAsFixed(1)} m';

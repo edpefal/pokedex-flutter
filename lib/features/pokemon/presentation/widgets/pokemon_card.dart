@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../pokemon_shared/presentation/formatters/pokemon_formatters.dart';
+import '../../../pokemon_shared/presentation/widgets/pokemon_sprite.dart';
 import '../../domain/entities/pokemon_summary.dart';
-import '../formatters/pokemon_formatters.dart';
-import 'pokemon_sprite.dart';
 
 class PokemonCard extends StatelessWidget {
   const PokemonCard({required this.pokemon, required this.onTap, super.key});
