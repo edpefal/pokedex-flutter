@@ -1,6 +1,6 @@
 # SPEC 06 — Separar listado y detalle en dos features
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03, SPEC 04, SPEC 05
 > **Fecha:** 2026-11-27
 > **Objetivo:** Separar la feature `pokemon` en `pokemon_list` y `pokemon_detail`, con lo común en `pokemon_shared`, sin cambiar el comportamiento de la app ni perder el caché guardado.
