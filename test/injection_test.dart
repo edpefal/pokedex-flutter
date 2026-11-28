@@ -14,6 +14,8 @@ import 'package:pokedex/features/pokemon/data/repositories/pokemon_detail_reposi
 import 'package:pokedex/features/pokemon/domain/repositories/pokemon_detail_repository.dart';
 import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_detail.dart';
 import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_local_data_source.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_local_data_source_impl.dart';
 import 'package:pokedex/injection.dart';
 
 import 'helpers/fake_cache_store.dart';
@@ -65,6 +67,13 @@ void main() {
     expect(
       getIt<PokemonDetailRepository>(),
       isA<PokemonDetailRepositoryImpl>(),
+    );
+  });
+
+  test('registers the detail local data source under its interface', () {
+    expect(
+      getIt<PokemonDetailLocalDataSource>(),
+      isA<PokemonDetailLocalDataSourceImpl>(),
     );
   });
 

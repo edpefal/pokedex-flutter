@@ -18,9 +18,10 @@ class PokemonDetailCubit extends Cubit<PokemonDetailState> {
     emit(const PokemonDetailLoading());
 
     try {
-      final pokemon = await _getPokemonDetail(id);
-      if (isClosed) return;
-      emit(PokemonDetailLoaded(pokemon));
+      await for (final pokemon in _getPokemonDetail(id)) {
+        if (isClosed) return;
+        emit(PokemonDetailLoaded(pokemon));
+      }
     } on Failure catch (failure) {
       if (isClosed) return;
       emit(PokemonDetailError(failure));
