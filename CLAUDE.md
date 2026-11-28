@@ -14,8 +14,27 @@ lib/
     data/                    modelos (DTO), datasources, implementaciones de repositorio
     presentation/            cubits, páginas, widgets
   injection.dart             composition root (get_it)
-  main.dart                  llama a configureDependencies() y arranca la app
+  main.dart                  registra los adaptadores de Hive, abre el caché, llama a configureDependencies() y arranca la app
 ```
+
+### Features
+
+| Feature | Contiene |
+|---|---|
+| `pokemon_list` | El listado paginado, con sus capas `data`, `domain` y `presentation` |
+| `pokemon_detail` | El detalle, con sus capas `data`, `domain` y `presentation` |
+| `pokemon_shared` | La UI que usan las dos: `PokemonSprite`, `MessageView`, `pokemon_formatters` y `failure_message`. Solo tiene `presentation` |
+
+- **Imports entre features:** `pokemon_list` y `pokemon_detail` no se importan entre sí. Las dos pueden importar `pokemon_shared`, y `pokemon_shared` no importa ninguna de ellas. Las tres pueden importar `core/`.
+- Algo va a `pokemon_shared` solo si lo usan las dos features. Si lo usa una, se queda en ella.
+- Fuera de `lib/features/`, solo `lib/core/router/app_router.dart`, `lib/injection.dart` y `lib/main.dart` importan `pokemon_list` o `pokemon_detail`. El listado abre el detalle con la ruta en texto, sin importar nada del detalle.
+- Los tests de cada feature están en `test/features/<feature>/`, con la misma ruta que el archivo que prueban. Los tests de la raíz de `test/` pueden importar las dos features.
+
+### Adaptadores de Hive
+
+- Cada feature tiene sus adaptadores en `data/adapters/` y un registro propio: `registerPokemonListAdapters()` y `registerPokemonDetailAdapters()`. `main()` llama a los dos antes de abrir el caché. Si falta uno, la app arranca, pero ese caché falla sin avisar.
+- Las features **comparten la numeración de `typeId`**. Un `typeId` nunca se cambia ni se reutiliza. Hoy `pokemon_list` usa 0 y 1, y `pokemon_detail`, 2, 3 y 4. El siguiente libre es 5. `test/hive_type_ids_test.dart` los comprueba, y hay que agregarle cada adaptador nuevo.
+- Si cambian los campos de un adaptador, su orden o las claves, se sube `cacheSchemaVersion`.
 
 - **Regla de dependencias:** `presentation → domain ← data`. `domain` es Dart puro. No importa `flutter`, `http` ni `hive_ce`, ni código de `data/` o `presentation/`.
 - **Abstracciones primero:**
