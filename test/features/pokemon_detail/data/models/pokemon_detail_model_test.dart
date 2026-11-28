@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_detail_model.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_ability.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_stat.dart';
+import 'package:pokedex/features/pokemon_detail/data/models/pokemon_detail_model.dart';
+import 'package:pokedex/features/pokemon_detail/domain/entities/pokemon_ability.dart';
+import 'package:pokedex/features/pokemon_detail/domain/entities/pokemon_detail.dart';
+import 'package:pokedex/features/pokemon_detail/domain/entities/pokemon_stat.dart';
 
 const _spriteUrl = 'https://example.com/sprites/25.png';
 

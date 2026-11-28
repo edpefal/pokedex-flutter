@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_local_data_source_impl.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_detail_model.dart';
+import 'package:pokedex/features/pokemon_detail/data/datasources/pokemon_detail_local_data_source_impl.dart';
+import 'package:pokedex/features/pokemon_detail/data/models/pokemon_detail_model.dart';
 
 import '../../../../helpers/fake_cache_store.dart';
 

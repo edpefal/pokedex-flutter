@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/presentation/formatters/pokemon_id_parser.dart';
+import 'package:pokedex/features/pokemon_detail/presentation/formatters/pokemon_id_parser.dart';
 
 void main() {
   group('parsePokemonId', () {

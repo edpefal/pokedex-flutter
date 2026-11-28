@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/core/network/api_client.dart';
 import 'package:pokedex/core/network/network_exception.dart';
-import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_remote_data_source_impl.dart';
+import 'package:pokedex/features/pokemon_detail/data/datasources/pokemon_detail_remote_data_source_impl.dart';
 
 class _MockApiClient extends Mock implements ApiClient {}
 

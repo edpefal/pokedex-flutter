@@ -4,10 +4,10 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/core/error/failure.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_detail.dart';
-import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_detail.dart';
-import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
-import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_state.dart';
+import 'package:pokedex/features/pokemon_detail/domain/entities/pokemon_detail.dart';
+import 'package:pokedex/features/pokemon_detail/domain/usecases/get_pokemon_detail.dart';
+import 'package:pokedex/features/pokemon_detail/presentation/cubits/pokemon_detail_cubit.dart';
+import 'package:pokedex/features/pokemon_detail/presentation/cubits/pokemon_detail_state.dart';
 
 class _MockGetPokemonDetail extends Mock implements GetPokemonDetail {}
 

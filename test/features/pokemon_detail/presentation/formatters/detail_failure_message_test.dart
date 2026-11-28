@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pokedex/core/error/failure.dart';
-import 'package:pokedex/features/pokemon/presentation/formatters/detail_failure_message.dart';
+import 'package:pokedex/features/pokemon_detail/presentation/formatters/detail_failure_message.dart';
 
 void main() {
   group('detailFailureMessage', () {

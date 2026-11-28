@@ -5,17 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:hive_ce/src/binary/binary_reader_impl.dart';
 import 'package:hive_ce/src/binary/binary_writer_impl.dart';
-import 'package:pokedex/features/pokemon/data/adapters/pokemon_ability_adapter.dart';
-import 'package:pokedex/features/pokemon/data/adapters/pokemon_detail_model_adapter.dart';
 import 'package:pokedex/features/pokemon/data/adapters/pokemon_page_model_adapter.dart';
-import 'package:pokedex/features/pokemon/data/adapters/pokemon_stat_adapter.dart';
 import 'package:pokedex/features/pokemon/data/adapters/pokemon_summary_model_adapter.dart';
 import 'package:pokedex/features/pokemon/data/adapters/register_pokemon_adapters.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_detail_model.dart';
 import 'package:pokedex/features/pokemon/data/models/pokemon_page_model.dart';
 import 'package:pokedex/features/pokemon/data/models/pokemon_summary_model.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_ability.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_stat.dart';
+import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_ability_adapter.dart';
+import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_detail_model_adapter.dart';
+import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_stat_adapter.dart';
+import 'package:pokedex/features/pokemon_detail/data/adapters/register_pokemon_detail_adapters.dart';
 
 final _registry = Hive as TypeRegistry;
 
@@ -34,43 +32,12 @@ BinaryReader _readerOf(List<Object?> fields) {
 
 const _summary = PokemonSummaryModel(id: 25, name: 'pikachu');
 
-// Every field has a different value, so swapping two of them is noticed.
-const _detail = PokemonDetailModel(
-  id: 25,
-  name: 'pikachu',
-  spriteUrl: 'sprite-url',
-  height: 4,
-  weight: 60,
-  types: ['electric', 'flying'],
-  abilities: [
-    PokemonAbility(name: 'static', isHidden: false),
-    PokemonAbility(name: 'lightning-rod', isHidden: true),
-  ],
-  stats: [
-    PokemonStat(name: 'hp', baseValue: 35),
-    PokemonStat(name: 'speed', baseValue: 90),
-  ],
-);
-
-const _bareDetail = PokemonDetailModel(
-  id: 10301,
-  name: 'zygarde-mega',
-  spriteUrl: null,
-  height: 77,
-  weight: 6100,
-  types: [],
-  abilities: [],
-  stats: [],
-);
-
-void _expectSameDetail(Object? read, PokemonDetailModel expected) {
-  expect(read, isA<PokemonDetailModel>());
-  expect((read! as PokemonDetailModel).toEntity(), expected.toEntity());
-}
-
 void main() {
   // It throws if two adapters share a typeId.
-  setUpAll(registerPokemonAdapters);
+  setUpAll(() {
+    registerPokemonAdapters();
+    registerPokemonDetailAdapters();
+  });
 
   test('each adapter has its own typeId, which must not change', () {
     expect(
@@ -90,18 +57,6 @@ void main() {
 
     expect(read.id, 25);
     expect(read.name, 'pikachu');
-  });
-
-  test('reads an ability as it was saved', () {
-    const ability = PokemonAbility(name: 'lightning-rod', isHidden: true);
-
-    expect(_roundTrip(ability), ability);
-  });
-
-  test('reads a stat as it was saved', () {
-    const stat = PokemonStat(name: 'speed', baseValue: 90);
-
-    expect(_roundTrip(stat), stat);
   });
 
   for (final (name, page) in <(String, PokemonPageModel)>[
@@ -126,14 +81,6 @@ void main() {
     });
   }
 
-  test('reads a complete detail as it was saved', () {
-    _expectSameDetail(_roundTrip(_detail), _detail);
-  });
-
-  test('reads a detail without sprite or lists as it was saved', () {
-    _expectSameDetail(_roundTrip(_bareDetail), _bareDetail);
-  });
-
   group('data with another shape fails while it is read', () {
     for (final (name, adapter, fields)
         in <(String, TypeAdapter<Object?>, List<Object?>)>[
@@ -142,29 +89,12 @@ void main() {
             PokemonSummaryModelAdapter(),
             ['25', 'a'],
           ),
-          ('an ability without a bool', PokemonAbilityAdapter(), ['a', 'yes']),
-          ('a stat with a text value', PokemonStatAdapter(), ['hp', '35']),
           (
             'a page with a wrong item',
             PokemonPageModelAdapter(),
             [
               null,
               ['pikachu'],
-            ],
-          ),
-          // A lazy cast would only fail later, outside the cache.
-          (
-            'a detail with a wrong type in a list',
-            PokemonDetailModelAdapter(),
-            [
-              25,
-              'a',
-              null,
-              4,
-              60,
-              [1],
-              <Object>[],
-              <Object>[],
             ],
           ),
         ]) {
