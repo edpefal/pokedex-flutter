@@ -1,6 +1,6 @@
 # SPEC 06 — Separar listado y detalle en dos features
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03, SPEC 04, SPEC 05
 > **Fecha:** 2026-11-27
 > **Objetivo:** Separar la feature `pokemon` en `pokemon_list` y `pokemon_detail`, con lo común en `pokemon_shared`, sin cambiar el comportamiento de la app ni perder el caché guardado.
@@ -12,7 +12,7 @@ Hoy `datasources/`, `widgets/` y `formatters/` mezclan archivos del listado y de
 Las SPEC 01 a 05 mencionan "SPEC 06" para el README y los widget tests. Como esas specs no se reescriben, este documento toma el número 06 y el README pasa a una spec posterior.
 
 ## Alcance
-
+q
 **Incluye:**
 
 - Las features `pokemon_list` y `pokemon_detail`, cada una con `data/`, `domain/` y `presentation/`.
