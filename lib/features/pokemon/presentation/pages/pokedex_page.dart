@@ -6,8 +6,8 @@ import '../cubits/pokemon_list_cubit.dart';
 import '../cubits/pokemon_list_state.dart';
 import '../formatters/failure_message.dart';
 import '../widgets/message_view.dart';
-import '../widgets/pokemon_grid.dart';
-import '../widgets/pokemon_grid_skeleton.dart';
+import '../widgets/pokemon_collection.dart';
+import '../widgets/pokemon_collection_skeleton.dart';
 
 class PokedexPage extends StatelessWidget {
   const PokedexPage({super.key});
@@ -24,8 +24,8 @@ class PokedexPage extends StatelessWidget {
             final cubit = context.read<PokemonListCubit>();
 
             return switch (state) {
-              PokemonListLoading() => const PokemonGridSkeleton(),
-              PokemonListLoaded() => PokemonGrid(
+              PokemonListLoading() => const PokemonCollectionSkeleton(),
+              PokemonListLoaded() => PokemonCollection(
                 state: state,
                 onLoadMore: cubit.loadMore,
                 onRetry: cubit.retryLoadMore,

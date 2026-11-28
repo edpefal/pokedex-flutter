@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../../core/layout/breakpoints.dart';
 import '../../domain/entities/pokemon_summary.dart';
 import '../cubits/pokemon_list_state.dart';
 import '../formatters/failure_message.dart';
 import 'pokemon_card.dart';
 import 'pokemon_grid_layout.dart';
+import 'pokemon_row.dart';
+import 'pokemon_row_layout.dart';
 
 const _loadMoreThreshold = 400.0;
 
-class PokemonGrid extends StatefulWidget {
-  const PokemonGrid({
+class PokemonCollection extends StatefulWidget {
+  const PokemonCollection({
     required this.state,
     required this.onLoadMore,
     required this.onRetry,
@@ -27,10 +30,10 @@ class PokemonGrid extends StatefulWidget {
   final ValueChanged<PokemonSummary> onPokemonTap;
 
   @override
-  State<PokemonGrid> createState() => _PokemonGridState();
+  State<PokemonCollection> createState() => _PokemonCollectionState();
 }
 
-class _PokemonGridState extends State<PokemonGrid> {
+class _PokemonCollectionState extends State<PokemonCollection> {
   final _controller = ScrollController();
 
   @override
@@ -41,7 +44,7 @@ class _PokemonGridState extends State<PokemonGrid> {
   }
 
   @override
-  void didUpdateWidget(PokemonGrid oldWidget) {
+  void didUpdateWidget(PokemonCollection oldWidget) {
     super.didUpdateWidget(oldWidget);
     _checkAfterLayout();
   }
@@ -73,32 +76,67 @@ class _PokemonGridState extends State<PokemonGrid> {
         _checkAfterLayout();
         return false;
       },
-      child: CustomScrollView(
-        controller: _controller,
-        slivers: [
-          SliverPadding(
-            padding: pokemonGridPadding,
-            sliver: SliverGrid.builder(
-              gridDelegate: pokemonGridDelegate,
-              itemCount: items.length,
-              itemBuilder: (context, index) => PokemonCard(
-                pokemon: items[index],
-                onTap: () => widget.onPokemonTap(items[index]),
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomScrollView(
+          controller: _controller,
+          slivers: [
+            SliverPadding(
+              padding: pokemonGridPadding,
+              sliver: isWideLayout(constraints.maxWidth)
+                  ? _PokemonSliverGrid(items: items, onTap: widget.onPokemonTap)
+                  : _PokemonSliverRows(
+                      items: items,
+                      onTap: widget.onPokemonTap,
+                    ),
+            ),
+            SliverToBoxAdapter(
+              child: SafeArea(
+                top: false,
+                child: _LoadMoreFooter(
+                  isLoading: widget.state.isLoadingMore,
+                  failure: widget.state.loadMoreFailure,
+                  onRetry: widget.onRetry,
+                ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: SafeArea(
-              top: false,
-              child: _LoadMoreFooter(
-                isLoading: widget.state.isLoadingMore,
-                failure: widget.state.loadMoreFailure,
-                onRetry: widget.onRetry,
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _PokemonSliverGrid extends StatelessWidget {
+  const _PokemonSliverGrid({required this.items, required this.onTap});
+
+  final List<PokemonSummary> items;
+  final ValueChanged<PokemonSummary> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverGrid.builder(
+      gridDelegate: pokemonGridDelegate,
+      itemCount: items.length,
+      itemBuilder: (context, index) =>
+          PokemonCard(pokemon: items[index], onTap: () => onTap(items[index])),
+    );
+  }
+}
+
+class _PokemonSliverRows extends StatelessWidget {
+  const _PokemonSliverRows({required this.items, required this.onTap});
+
+  final List<PokemonSummary> items;
+  final ValueChanged<PokemonSummary> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverList.separated(
+      itemCount: items.length,
+      separatorBuilder: (context, index) =>
+          const SizedBox(height: pokemonRowSpacing),
+      itemBuilder: (context, index) =>
+          PokemonRow(pokemon: items[index], onTap: () => onTap(items[index])),
     );
   }
 }
