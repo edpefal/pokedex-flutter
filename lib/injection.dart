@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
 
+import 'core/cache/cache_store.dart';
 import 'core/network/api_client.dart';
 import 'core/network/http_api_client.dart';
 import 'features/pokemon/data/datasources/pokemon_detail_remote_data_source.dart';
@@ -18,10 +19,9 @@ import 'features/pokemon/presentation/cubits/pokemon_list_cubit.dart';
 
 final getIt = GetIt.instance;
 
-/// Composition root: the only place where concrete implementations are
-/// registered, always under their interface.
-void configureDependencies() {
+void configureDependencies({required CacheStore cacheStore}) {
   getIt
+    ..registerLazySingleton<CacheStore>(() => cacheStore)
     ..registerLazySingleton<http.Client>(http.Client.new)
     ..registerLazySingleton<ApiClient>(() => HttpApiClient(client: getIt()))
     ..registerLazySingleton<PokemonRemoteDataSource>(

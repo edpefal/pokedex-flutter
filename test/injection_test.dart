@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pokedex/core/cache/cache_store.dart';
 import 'package:pokedex/core/network/api_client.dart';
 import 'package:pokedex/core/network/http_api_client.dart';
 import 'package:pokedex/features/pokemon/data/datasources/pokemon_remote_data_source.dart';
@@ -15,9 +16,20 @@ import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_detail.dart
 import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
 import 'package:pokedex/injection.dart';
 
+import 'helpers/fake_cache_store.dart';
+
 void main() {
-  setUp(configureDependencies);
+  late FakeCacheStore cacheStore;
+
+  setUp(() {
+    cacheStore = FakeCacheStore();
+    configureDependencies(cacheStore: cacheStore);
+  });
   tearDown(getIt.reset);
+
+  test('registers the given store as the CacheStore', () {
+    expect(getIt<CacheStore>(), same(cacheStore));
+  });
 
   test('registers HttpApiClient as the ApiClient', () {
     expect(getIt<ApiClient>(), isA<HttpApiClient>());
