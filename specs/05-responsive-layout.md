@@ -1,6 +1,6 @@
 # SPEC 05 — Responsive y orientación horizontal
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03
 > **Fecha:** 2026-11-27
 > **Objetivo:** Adaptar el listado y el detalle a pantallas angostas y anchas, también en horizontal, con la interacción de ratón propia del escritorio en web.
