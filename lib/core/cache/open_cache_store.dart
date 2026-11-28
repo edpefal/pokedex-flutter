@@ -1,7 +1,7 @@
 import 'cache_store.dart';
 import 'no_cache_store.dart';
 
-const cacheSchemaVersion = 1;
+const cacheSchemaVersion = 2;
 
 const _schemaVersionKey = 'schemaVersion';
 

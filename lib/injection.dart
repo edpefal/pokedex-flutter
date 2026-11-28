@@ -8,6 +8,8 @@ import 'features/pokemon/data/datasources/pokemon_detail_local_data_source.dart'
 import 'features/pokemon/data/datasources/pokemon_detail_local_data_source_impl.dart';
 import 'features/pokemon/data/datasources/pokemon_detail_remote_data_source.dart';
 import 'features/pokemon/data/datasources/pokemon_detail_remote_data_source_impl.dart';
+import 'features/pokemon/data/datasources/pokemon_local_data_source.dart';
+import 'features/pokemon/data/datasources/pokemon_local_data_source_impl.dart';
 import 'features/pokemon/data/datasources/pokemon_remote_data_source.dart';
 import 'features/pokemon/data/datasources/pokemon_remote_data_source_impl.dart';
 import 'features/pokemon/data/repositories/pokemon_detail_repository_impl.dart';
@@ -29,8 +31,14 @@ void configureDependencies({required CacheStore cacheStore}) {
     ..registerLazySingleton<PokemonRemoteDataSource>(
       () => PokemonRemoteDataSourceImpl(apiClient: getIt()),
     )
+    ..registerLazySingleton<PokemonLocalDataSource>(
+      () => PokemonLocalDataSourceImpl(cacheStore: getIt()),
+    )
     ..registerLazySingleton<PokemonRepository>(
-      () => PokemonRepositoryImpl(remoteDataSource: getIt()),
+      () => PokemonRepositoryImpl(
+        remoteDataSource: getIt(),
+        localDataSource: getIt(),
+      ),
     )
     ..registerLazySingleton(() => GetPokemonPage(repository: getIt()))
     ..registerFactory(() => PokemonListCubit(getPokemonPage: getIt()))
@@ -44,7 +52,6 @@ void configureDependencies({required CacheStore cacheStore}) {
       () => PokemonDetailRepositoryImpl(
         remoteDataSource: getIt(),
         localDataSource: getIt(),
-        now: DateTime.now,
       ),
     )
     ..registerLazySingleton(() => GetPokemonDetail(repository: getIt()))

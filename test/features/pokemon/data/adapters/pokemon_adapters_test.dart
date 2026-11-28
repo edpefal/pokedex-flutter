@@ -134,18 +134,6 @@ void main() {
     _expectSameDetail(_roundTrip(_bareDetail), _bareDetail);
   });
 
-  test('reads a cache entry, keeping the date in UTC', () {
-    final cachedAt = DateTime.utc(2026, 11, 27, 18, 30, 15, 123);
-
-    final read =
-        _roundTrip({'cachedAt': cachedAt, 'data': _detail})
-            as Map<dynamic, dynamic>;
-
-    expect(read['cachedAt'], cachedAt);
-    expect((read['cachedAt'] as DateTime).isUtc, isTrue);
-    _expectSameDetail(read['data'], _detail);
-  });
-
   group('data with another shape fails while it is read', () {
     for (final (name, adapter, fields)
         in <(String, TypeAdapter<Object?>, List<Object?>)>[

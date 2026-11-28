@@ -28,33 +28,30 @@ void main() {
   });
 
   group('GetPokemonDetail', () {
-    test('passes the id to the repository', () {
+    test('passes the id to the repository', () async {
       when(
         () => repository.getPokemonDetail(any()),
-      ).thenAnswer((_) => Stream.value(_pikachu));
+      ).thenAnswer((_) async => _pikachu);
 
-      getPokemonDetail(25);
+      await getPokemonDetail(25);
 
       verify(() => repository.getPokemonDetail(25)).called(1);
     });
 
-    test('gives every detail from the repository', () {
+    test('returns the detail from the repository', () async {
       when(
         () => repository.getPokemonDetail(25),
-      ).thenAnswer((_) => Stream.fromIterable([_pikachu, _pikachu]));
+      ).thenAnswer((_) async => _pikachu);
 
-      expect(
-        getPokemonDetail(25),
-        emitsInOrder([_pikachu, _pikachu, emitsDone]),
-      );
+      expect(await getPokemonDetail(25), _pikachu);
     });
 
     test('lets the Failure through', () {
       when(
         () => repository.getPokemonDetail(25),
-      ).thenAnswer((_) => Stream.error(const NotFoundFailure()));
+      ).thenAnswer((_) async => throw const NotFoundFailure());
 
-      expect(getPokemonDetail(25), emitsError(const NotFoundFailure()));
+      expect(getPokemonDetail(25), throwsA(const NotFoundFailure()));
     });
   });
 }

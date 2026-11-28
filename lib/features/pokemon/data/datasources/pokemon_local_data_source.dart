@@ -1,14 +1,15 @@
-import '../../../../core/cache/cache_entry.dart';
 import '../models/pokemon_page_model.dart';
 
 abstract interface class PokemonLocalDataSource {
-  Future<CacheEntry<PokemonPageModel>?> getPokemonPage({
+  /// Null if the page is not saved or cannot be read.
+  Future<PokemonPageModel?> getPokemonPage({
     required int offset,
     required int limit,
   });
 
+  /// Throws if the page cannot be saved.
   Future<void> savePokemonPage(
-    CacheEntry<PokemonPageModel> entry, {
+    PokemonPageModel page, {
     required int offset,
     required int limit,
   });

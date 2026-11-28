@@ -16,6 +16,8 @@ import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_detail.dart
 import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_detail_cubit.dart';
 import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_local_data_source.dart';
 import 'package:pokedex/features/pokemon/data/datasources/pokemon_detail_local_data_source_impl.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_local_data_source.dart';
+import 'package:pokedex/features/pokemon/data/datasources/pokemon_local_data_source_impl.dart';
 import 'package:pokedex/injection.dart';
 
 import 'helpers/fake_cache_store.dart';
@@ -43,6 +45,10 @@ void main() {
       isA<PokemonRemoteDataSourceImpl>(),
     );
     expect(getIt<PokemonRepository>(), isA<PokemonRepositoryImpl>());
+  });
+
+  test('registers the list local data source under its interface', () {
+    expect(getIt<PokemonLocalDataSource>(), isA<PokemonLocalDataSourceImpl>());
   });
 
   test('registers the use case as a singleton', () {

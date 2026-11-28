@@ -1,8 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:pokedex/core/cache/cache_entry.dart';
 import 'package:pokedex/core/error/failure.dart';
 import 'package:pokedex/core/network/http_status_exception.dart';
 import 'package:pokedex/core/network/network_exception.dart';
@@ -35,21 +32,19 @@ PokemonDetailModel _model(String name) {
 
 final _cached = _model('cached');
 final _remote = _model('remote');
-final _now = DateTime.utc(2026, 11, 27, 18);
-
-CacheEntry<PokemonDetailModel> _entry(Duration age) {
-  return CacheEntry(value: _cached, cachedAt: _now.subtract(age));
-}
-
-const _fresh = Duration(hours: 1);
-const _expired = Duration(hours: 30);
 
 void main() {
   late _MockRemoteDataSource remote;
   late _MockLocalDataSource local;
   late PokemonDetailRepositoryImpl repository;
 
-  setUpAll(() => registerFallbackValue(_entry(_fresh)));
+  setUpAll(() => registerFallbackValue(_cached));
+
+  Future<PokemonDetailModel> askRemote() => remote.getPokemonDetail(25);
+
+  Future<PokemonDetailModel?> readLocal() => local.getPokemonDetail(25);
+
+  Future<void> saveLocal() => local.savePokemonDetail(any());
 
   setUp(() {
     remote = _MockRemoteDataSource();
@@ -57,155 +52,109 @@ void main() {
     repository = PokemonDetailRepositoryImpl(
       remoteDataSource: remote,
       localDataSource: local,
-      now: () => _now,
     );
-    when(() => local.getPokemonDetail(25)).thenAnswer((_) async => null);
-    when(() => local.savePokemonDetail(any())).thenAnswer((_) async {});
-    when(() => remote.getPokemonDetail(25)).thenAnswer((_) async => _remote);
+    when(askRemote).thenAnswer((_) async => _remote);
+    when(readLocal).thenAnswer((_) async => null);
+    when(saveLocal).thenAnswer((_) async {});
   });
 
-  void cached(Duration age) {
-    when(() => local.getPokemonDetail(25)).thenAnswer((_) async => _entry(age));
+  void saved() {
+    when(readLocal).thenAnswer((_) async => _cached);
   }
 
   void apiThrows(Object error, [StackTrace? stackTrace]) {
-    when(() => remote.getPokemonDetail(25)).thenAnswer(
+    when(askRemote).thenAnswer(
       (_) async =>
           Error.throwWithStackTrace(error, stackTrace ?? StackTrace.current),
     );
   }
 
-  /// The names of the details that the stream gives until it ends.
-  Future<List<String>> names() {
-    return repository
-        .getPokemonDetail(25)
-        .map((detail) => detail.name)
-        .toList();
+  Future<String> load([PokemonDetailRepositoryImpl? other]) async {
+    final detail = await (other ?? repository).getPokemonDetail(25);
+    return detail.name;
   }
 
-  CacheEntry<PokemonDetailModel> savedEntry() {
-    return verify(() => local.savePokemonDetail(captureAny())).captured.single
-        as CacheEntry<PokemonDetailModel>;
-  }
-
-  final knownErrors = <(String, Object, Failure)>[
-    ('no network', const NetworkException(), const NetworkFailure()),
-    ('a timeout', TimeoutException('slow'), const NetworkFailure()),
-    ('a 5xx', const HttpStatusException(503), const ServerFailure(503)),
-  ];
-  final otherKnownErrors = <(String, Object, Failure)>[
+  /// The API, or something in the way, did answer.
+  final apiErrors = <(String, Object, Failure)>[
+    (
+      'a server error',
+      const HttpStatusException(503),
+      const ServerFailure(503),
+    ),
     ('a 404', const HttpStatusException(404), const NotFoundFailure()),
-    ('another 4xx', const HttpStatusException(400), const DataFailure()),
     ('invalid data', const FormatException(), const DataFailure()),
   ];
 
   group('PokemonDetailRepositoryImpl.getPokemonDetail', () {
-    test('row 1: gives a fresh entry without asking the API', () async {
-      cached(_fresh);
+    test('row 1: gives and saves the response, even with saved data', () async {
+      saved();
 
-      expect(await names(), ['cached']);
-      verifyNever(() => remote.getPokemonDetail(any()));
+      expect(await load(), 'remote');
+      verify(() => local.savePokemonDetail(_remote)).called(1);
+      verifyNever(readLocal);
     });
 
-    test('row 2: without an entry, gives and saves the response', () async {
-      expect(await names(), ['remote']);
-
-      final saved = savedEntry();
-      expect(saved.value, same(_remote));
-      expect(saved.cachedAt, _now);
+    test('converts the whole model to an entity', () async {
+      expect(await repository.getPokemonDetail(25), _remote.toEntity());
     });
 
-    for (final (name, error, failure) in [
-      ...knownErrors,
-      ...otherKnownErrors,
-    ]) {
-      test('row 3: without an entry, fails on $name', () {
+    test('row 2: gives the saved data without connection', () async {
+      saved();
+      apiThrows(const NetworkException());
+
+      expect(await load(), 'cached');
+      verifyNever(saveLocal);
+    });
+
+    test('row 3: without saved data or connection, throws', () {
+      apiThrows(const NetworkException());
+
+      expect(load(), throwsA(const NetworkFailure()));
+    });
+
+    for (final (name, error, failure) in apiErrors) {
+      test('row 4: throws on $name, even with saved data', () async {
+        saved();
         apiThrows(error);
 
-        expect(
-          repository.getPokemonDetail(25),
-          emitsInOrder([emitsError(failure), emitsDone]),
-        );
+        await expectLater(load(), throwsA(failure));
+        verifyNever(readLocal);
+        verifyNever(saveLocal);
       });
     }
 
-    test('row 4: gives the expired entry and then the new one', () async {
-      cached(_expired);
-
-      expect(await names(), ['cached', 'remote']);
-      expect(savedEntry().cachedAt, _now);
-    });
-
-    for (final (row, errors) in [(5, knownErrors), (6, otherKnownErrors)]) {
-      for (final (name, error, _) in errors) {
-        test('row $row: gives only the expired entry on $name', () async {
-          cached(_expired);
-          apiThrows(error);
-
-          expect(await names(), ['cached']);
-          verifyNever(() => local.savePokemonDetail(any()));
-        });
-      }
-    }
-
-    test('row 7: throws an unknown error as it is', () {
+    test('row 5: throws an unknown error, even with saved data', () {
+      saved();
       final bug = StateError('bug');
       apiThrows(bug);
 
-      expect(
-        repository.getPokemonDetail(25),
-        emitsInOrder([emitsError(same(bug)), emitsDone]),
-      );
-    });
-
-    test('row 7: gives the expired entry before the unknown error', () {
-      cached(_expired);
-      final bug = StateError('bug');
-      apiThrows(bug);
-
-      expect(
-        repository.getPokemonDetail(25).map((detail) => detail.name),
-        emitsInOrder(['cached', emitsError(same(bug)), emitsDone]),
-      );
+      expect(load(), throwsA(same(bug)));
     });
 
     // With the real data source: it is the one that deletes the bad entry.
-    for (final (row, apiWorks) in [(2, true), (3, false)]) {
-      test('row 8: deletes a bad entry and goes on as in row $row', () async {
-        final store = FakeCacheStore({'detail:25': 'garbage'});
-        final repository = PokemonDetailRepositoryImpl(
-          remoteDataSource: remote,
-          localDataSource: PokemonDetailLocalDataSourceImpl(cacheStore: store),
-          now: () => _now,
-        );
-        if (!apiWorks) apiThrows(const NetworkException());
+    test('row 6: deletes a bad entry and throws the Failure', () async {
+      final store = FakeCacheStore({'detail:25': 'garbage'});
+      final repository = PokemonDetailRepositoryImpl(
+        remoteDataSource: remote,
+        localDataSource: PokemonDetailLocalDataSourceImpl(cacheStore: store),
+      );
+      apiThrows(const NetworkException());
 
-        final stream = repository.getPokemonDetail(25).map((d) => d.name);
-
-        if (apiWorks) {
-          expect(await stream.toList(), ['remote']);
-          expect(store.values['detail:25'], isA<Map<dynamic, dynamic>>());
-        } else {
-          await expectLater(stream, emitsError(const NetworkFailure()));
-          expect(store.values, isEmpty);
-        }
-      });
-    }
-
-    test('row 9: asks the API when the cache cannot be read', () async {
-      when(
-        () => local.getPokemonDetail(25),
-      ).thenAnswer((_) async => throw StateError('read failed'));
-
-      expect(await names(), ['remote']);
+      await expectLater(load(repository), throwsA(const NetworkFailure()));
+      expect(store.values, isEmpty);
     });
 
-    test('row 10: gives the response even if it cannot be saved', () async {
-      when(
-        () => local.savePokemonDetail(any()),
-      ).thenAnswer((_) async => throw StateError('write failed'));
+    test('row 7: throws the Failure if the cache cannot be read', () {
+      when(readLocal).thenAnswer((_) async => throw StateError('read failed'));
+      apiThrows(const NetworkException());
 
-      expect(await names(), ['remote']);
+      expect(load(), throwsA(const NetworkFailure()));
+    });
+
+    test('row 8: gives the response even if it cannot be saved', () async {
+      when(saveLocal).thenAnswer((_) async => throw StateError('write failed'));
+
+      expect(await load(), 'remote');
     });
 
     test('throws the Failure with the original stack trace', () async {
@@ -213,8 +162,8 @@ void main() {
       apiThrows(const NetworkException(), originalTrace);
 
       try {
-        await names();
-        fail('the stream should have failed');
+        await load();
+        fail('getPokemonDetail should have thrown');
       } on Failure catch (_, stackTrace) {
         expect(stackTrace.toString(), originalTrace.toString());
       }

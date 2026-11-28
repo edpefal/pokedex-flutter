@@ -6,5 +6,5 @@ class GetPokemonDetail {
 
   final PokemonDetailRepository _repository;
 
-  Stream<PokemonDetail> call(int id) => _repository.getPokemonDetail(id);
+  Future<PokemonDetail> call(int id) => _repository.getPokemonDetail(id);
 }
