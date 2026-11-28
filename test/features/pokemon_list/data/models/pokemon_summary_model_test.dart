@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_summary_model.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_summary.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_summary_model.dart';
+import 'package:pokedex/features/pokemon_list/domain/entities/pokemon_summary.dart';
 
 void main() {
   PokemonSummaryModel fromUrl(String url) {

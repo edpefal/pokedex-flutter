@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/core/error/failure.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_page.dart';
-import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.dart';
-import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_page.dart';
+import 'package:pokedex/features/pokemon_list/domain/entities/pokemon_page.dart';
+import 'package:pokedex/features/pokemon_list/domain/repositories/pokemon_repository.dart';
+import 'package:pokedex/features/pokemon_list/domain/usecases/get_pokemon_page.dart';
 
 class _MockPokemonRepository extends Mock implements PokemonRepository {}
 

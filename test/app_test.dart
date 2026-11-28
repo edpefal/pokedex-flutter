@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/app.dart';
 import 'package:pokedex/core/router/app_router.dart';
-import 'package:pokedex/features/pokemon/domain/entities/pokemon_page.dart';
-import 'package:pokedex/features/pokemon/domain/usecases/get_pokemon_page.dart';
-import 'package:pokedex/features/pokemon/presentation/cubits/pokemon_list_cubit.dart';
+import 'package:pokedex/features/pokemon_list/domain/entities/pokemon_page.dart';
+import 'package:pokedex/features/pokemon_list/domain/usecases/get_pokemon_page.dart';
+import 'package:pokedex/features/pokemon_list/presentation/cubits/pokemon_list_cubit.dart';
 import 'package:pokedex/injection.dart';
 
 class _MockGetPokemonPage extends Mock implements GetPokemonPage {}

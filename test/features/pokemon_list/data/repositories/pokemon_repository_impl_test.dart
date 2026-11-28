@@ -3,12 +3,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:pokedex/core/error/failure.dart';
 import 'package:pokedex/core/network/http_status_exception.dart';
 import 'package:pokedex/core/network/network_exception.dart';
-import 'package:pokedex/features/pokemon/data/datasources/pokemon_local_data_source.dart';
-import 'package:pokedex/features/pokemon/data/datasources/pokemon_local_data_source_impl.dart';
-import 'package:pokedex/features/pokemon/data/datasources/pokemon_remote_data_source.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_page_model.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_summary_model.dart';
-import 'package:pokedex/features/pokemon/data/repositories/pokemon_repository_impl.dart';
+import 'package:pokedex/features/pokemon_list/data/datasources/pokemon_local_data_source.dart';
+import 'package:pokedex/features/pokemon_list/data/datasources/pokemon_local_data_source_impl.dart';
+import 'package:pokedex/features/pokemon_list/data/datasources/pokemon_remote_data_source.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_page_model.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_summary_model.dart';
+import 'package:pokedex/features/pokemon_list/data/repositories/pokemon_repository_impl.dart';
 
 import '../../../../helpers/fake_cache_store.dart';
 

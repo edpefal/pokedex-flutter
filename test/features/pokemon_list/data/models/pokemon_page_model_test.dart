@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_page_model.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_page_model.dart';
 
 void main() {
   const nextUrl = 'https://pokeapi.co/api/v2/pokemon?offset=20&limit=20';

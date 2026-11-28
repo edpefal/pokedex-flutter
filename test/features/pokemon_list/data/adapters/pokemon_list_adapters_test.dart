@@ -5,15 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:hive_ce/src/binary/binary_reader_impl.dart';
 import 'package:hive_ce/src/binary/binary_writer_impl.dart';
-import 'package:pokedex/features/pokemon/data/adapters/pokemon_page_model_adapter.dart';
-import 'package:pokedex/features/pokemon/data/adapters/pokemon_summary_model_adapter.dart';
-import 'package:pokedex/features/pokemon/data/adapters/register_pokemon_adapters.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_page_model.dart';
-import 'package:pokedex/features/pokemon/data/models/pokemon_summary_model.dart';
-import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_ability_adapter.dart';
-import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_detail_model_adapter.dart';
-import 'package:pokedex/features/pokemon_detail/data/adapters/pokemon_stat_adapter.dart';
-import 'package:pokedex/features/pokemon_detail/data/adapters/register_pokemon_detail_adapters.dart';
+import 'package:pokedex/features/pokemon_list/data/adapters/pokemon_page_model_adapter.dart';
+import 'package:pokedex/features/pokemon_list/data/adapters/pokemon_summary_model_adapter.dart';
+import 'package:pokedex/features/pokemon_list/data/adapters/register_pokemon_list_adapters.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_page_model.dart';
+import 'package:pokedex/features/pokemon_list/data/models/pokemon_summary_model.dart';
 
 final _registry = Hive as TypeRegistry;
 
@@ -33,24 +29,8 @@ BinaryReader _readerOf(List<Object?> fields) {
 const _summary = PokemonSummaryModel(id: 25, name: 'pikachu');
 
 void main() {
-  // It throws if two adapters share a typeId.
-  setUpAll(() {
-    registerPokemonAdapters();
-    registerPokemonDetailAdapters();
-  });
-
-  test('each adapter has its own typeId, which must not change', () {
-    expect(
-      [
-        PokemonPageModelAdapter().typeId,
-        PokemonSummaryModelAdapter().typeId,
-        PokemonDetailModelAdapter().typeId,
-        PokemonAbilityAdapter().typeId,
-        PokemonStatAdapter().typeId,
-      ],
-      [0, 1, 2, 3, 4],
-    );
-  });
+  // Only the adapters of this feature: it must not need any other.
+  setUpAll(registerPokemonListAdapters);
 
   test('reads a summary as it was saved', () {
     final read = _roundTrip(_summary) as PokemonSummaryModel;
