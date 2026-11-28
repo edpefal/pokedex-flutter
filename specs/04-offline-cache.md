@@ -1,6 +1,6 @@
 # SPEC 04 — Caché y modo offline
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02, SPEC 03
 > **Fecha:** 2026-11-27
 > **Objetivo:** Guardar con Hive CE las páginas del listado y los detalles obtenidos de la API, para mostrarlos cuando no haya conexión.
